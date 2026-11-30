@@ -12,10 +12,19 @@
 #include <string>
 #include <vector>
 
+class InBlockItem;
+
 class Player
 {
 public:
 	static constexpr int NextPreviewCount = 3;
+	static constexpr int MaxItemStock = 2;
+
+	struct ItemSlot
+	{
+		std::unique_ptr<IItem> item;
+		int quantity = 1;
+	};
 
 	Player(const std::string& name, const KeyBinding& keyBinding, const Viewport& viewport,
 		bool borderless = false, unsigned int seed = std::random_device{}());
@@ -31,6 +40,7 @@ public:
 	void hardDrop(LineClearResult& outResult, bool& outLocked);
 	bool rotate(bool clockwise = true);
 	bool hold();
+	void spawnNextBlock();
 
 	bool receiveGarbage(int nLines, int xHoles);
 	bool receivePermanentLine();
@@ -40,7 +50,18 @@ public:
 	bool markHostage(const std::shared_ptr<IBlockEffect>& marker, std::mt19937& rng);
 	void removeHostageMarker(const IBlockEffect& marker);
 	std::optional<BlockType> getFakeNextPreview() const { return fakeNextPreview_; }
+	void grantStartingItems();
 	void addItem(std::unique_ptr<IItem> item);
+	std::string replenishRandomItem();
+	bool useItem(size_t slot, GameManager& gm);
+	void activateSlowDrop();
+	void activateFastDrop();
+	void lockNextBlockRotations();
+	void repeatNextBlockShape();
+	bool rerollNextBlock();
+	bool removeLowestRow();
+	void processInBlockLock(const LineClearResult& result, GameManager& game);
+	const InBlockItem* getInBlockItem() const { return inBlockItem_.get(); }
 	bool useFirstItem(GameManager& gm);
 
 	void setBorderless(bool borderless) { board_.setBorderless(borderless); }
@@ -66,10 +87,13 @@ public:
 	bool canHold() const { return canHold_; }
 	const std::string& getBannerText() const { return bannerText_; }
 	float getBannerTimer() const { return bannerTimer_; }
-	const std::vector<std::unique_ptr<IItem>>& getItems() const { return items_; }
+	// Positive values speed up falling; negative values slow it down.
+	int getDropSpeedBlocks() const { return dropSpeedBlocks_; }
+	int getRotationLockBlockCount() const;
+	int getRepeatedBlockCount() const;
+	const std::vector<ItemSlot>& getItems() const { return items_; }
 
 protected:
-	void spawnNextBlock();
 	void lockCurrentBlock(LineClearResult& outResult, bool& outLocked);
 	void updateBanner(float dt);
 
@@ -96,11 +120,21 @@ protected:
 	std::string bannerText_;
 	float bannerTimer_ = 0.0f;
 
-	std::vector<std::unique_ptr<IItem>> items_;
+	std::vector<ItemSlot> items_;
 
 private:
 	bool finishRowRise(bool boardSurvived, int lines);
+	void discardInBlockItem();
+	void applyDropSpeedEffect(int blocks);
+	void placeCurrentBlockAtSpawn(bool withRandomRotationLock);
 
 	std::mt19937 garbageRng_;
+	std::mt19937 rerollRng_;
 	std::optional<BlockType> fakeNextPreview_;
+	int dropSpeedBlocks_ = 0;
+	int pendingRotationLocks_ = 0;
+	std::mt19937 inBlockRng_;
+	std::shared_ptr<InBlockItem> inBlockItem_;
+	int inBlockWait_ = 0;
+	size_t inBlockCycle_ = 0;
 };

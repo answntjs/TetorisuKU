@@ -40,6 +40,7 @@ enum class BlockType : int {
 };
 
 enum class GameMode { Single, PvP, VsBot, PvE, StorySolo, StoryDuel };
+enum class InBlockClearRule { MarkedCell, AllCells };
 
 constexpr bool isStoryMode(GameMode mode)
 {
@@ -64,4 +65,5 @@ struct LineClearResult {
   bool isTSpin = false;
   bool isBackToBack = false;
   std::vector<ClearedBlockEffect> triggeredEffects;
+  bool lockedInBlockItem = false;
 };

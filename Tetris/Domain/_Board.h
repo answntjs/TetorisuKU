@@ -40,6 +40,7 @@ public:
 
 	void merge(const Block& block);
 	LineClearResult clearFullLines(bool isTSpin);
+	bool removeLowestEligibleRow(std::vector<std::shared_ptr<IBlockEffect>>& removedEffects);
 	bool pushGarbageLines(int lineCount, int emptyCount, std::mt19937& rng);
 
 	bool pushPermanentLine();

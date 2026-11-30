@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../Domain/_BotPlayer.h"
+#include "../Domain/_InBlockItem.h"
 #include "../IO/_InputHandler.h"
 #include "../Domain/_Player.h"
 #include "../Domain/_Stage.h"
@@ -8,19 +9,23 @@
 #include <memory>
 #include <random>
 #include <string>
+#include <utility>
 #include <vector>
 
 class GameManager
 {
 public:
-	GameManager() = default;
+	explicit GameManager(std::vector<InBlockEffectDefinition> catalog = createInBlockEffectCatalog());
 
 	void setup(GameMode mode, int startLevel = 1, bool borderless = false,
-		unsigned int seed = std::random_device{}());
+		unsigned int seed = std::random_device{}(), InBlockClearRule rule = InBlockClearRule::MarkedCell);
 	void update(float dt, const InputHandler& input);
 
 	void sendGarbageToPlayer(int playerIndex, int nLines, int xHoles);
 	void sendGarbageToOpponents(int attackerIndex, int nLines, int xHoles);
+	void queueInBlockAttack(const Player& attacker);
+	void shieldStoryEscapePenalty(int uses);
+	void applyStoryEscapePenalty(int times);
 
 	GameMode getMode() const { return mode_; }
 	int getStartLevel() const { return startLevel_; }
@@ -34,6 +39,9 @@ public:
 	const Player* getPlayer(size_t index) const;
 	Player* getPlayer(size_t index);
 	const Stage* getStage() const { return stage_.get(); }
+	InBlockClearRule getInBlockRule() const { return inBlockRule_; }
+	int getInBlockLockLimit() const;
+	const std::vector<InBlockEffectDefinition>& getInBlockEffects() const { return inBlockEffects_; }
 
 private:
 	void updateStoryProgress();
@@ -49,6 +57,10 @@ private:
 	std::vector<std::unique_ptr<Player>> players_;
 	std::unique_ptr<Stage> stage_;
 	std::mt19937 storyRng_;
+	InBlockClearRule inBlockRule_ = InBlockClearRule::MarkedCell;
+	std::vector<InBlockEffectDefinition> inBlockCatalog_;
+	std::vector<InBlockEffectDefinition> inBlockEffects_;
+	std::vector<std::pair<int, int>> pendingAttacks_;
 
 	bool finished_ = false;
 	bool victory_ = false;

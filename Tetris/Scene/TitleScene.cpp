@@ -71,8 +71,13 @@ void TitleScene::handleInput(const InputHandler &input) {
                         : story                     ? 1
                                                     : startLevel_;
       game_.changeScene(std::make_unique<PlayScene>(game_, mode, level,
-                                                    !story && borderless_));
+                                                    !story && borderless_,
+                                                    inBlockRule_));
     }
+  } else if (menu_ != Menu::Main && input.isKeyPressed('I')) {
+    inBlockRule_ = inBlockRule_ == InBlockClearRule::MarkedCell
+                       ? InBlockClearRule::AllCells
+                       : InBlockClearRule::MarkedCell;
   } else if (menu_ == Menu::Classic && input.isKeyPressed('B')) {
     borderless_ = !borderless_;
   } else if (menu_ != Menu::Main &&
@@ -139,6 +144,12 @@ void TitleScene::render(Console &console, const Renderer &) const {
     menuText += borderless_ ? "\n[B] 좌우 연결 켜짐" : "\n[B] 좌우 연결 꺼짐";
   }
 
+  if (menu_ != Menu::Main) {
+    menuText += "\n[I] 인블럭: ";
+    menuText += inBlockRule_ == InBlockClearRule::MarkedCell
+                    ? "표시 칸 삭제" : "네 칸 전부 삭제";
+  }
+
   TextBox menuBox(12, 11, 42, menuText, BorderStyle::Single);
   menuBox.setTitle(menu_ == Menu::Story     ? "스토리 모드"
                    : menu_ == Menu::Classic ? "일반 모드"
@@ -150,9 +161,11 @@ void TitleScene::render(Console &console, const Renderer &) const {
                  "[싱글 / 봇 대전 / 생존 / 1인 수사]\n"
                  "  이동: 좌/우  회전: 위/Z\n"
                  "  드롭: 아래/SPACE  홀드: LSHIFT  정지: ESC\n"
+                 "  아이템: M / , / .\n"
                  "[2인 대전 / 2인 경찰과 도둑]\n"
                  "  1P: WASD + SPACE(하드) + LSHIFT(홀드)\n"
-                 "  2P: 방향키 + RSHIFT(하드) + ENTER(홀드)",
+                 "  2P: 방향키 + RSHIFT(하드) + ENTER(홀드)\n"
+                 "  아이템 1P: Z / X / C  2P: M / , / .",
                  BorderStyle::Single);
   keyBox.setTitle("조작키");
   keyBox.setColors(Color::Gray, Color::DarkSkyBlue, Color::Black, true);

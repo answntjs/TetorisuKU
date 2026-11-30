@@ -24,6 +24,7 @@ struct PursuitStatus
 	int score = 0;
 	int target = 0;
 	float hostageTime = 0.0f;
+	int escapeShieldCount = 0;
 	PursuitMessage notice;
 	PursuitMessage fear;
 	std::array<float, 2> attackTime{};

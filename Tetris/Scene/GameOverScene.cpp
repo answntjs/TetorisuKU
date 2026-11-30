@@ -11,6 +11,7 @@ GameOverScene::GameOverScene(Game& game, const GameManager& match)
 	, mode_(match.getMode())
 	, restartLevel_(match.getStartLevel())
 	, borderless_(match.isBorderless())
+	, inBlockRule_(match.getInBlockRule())
 	, storyCase_(match.getStage()->getConfig().stageNumber)
 	, victory_(match.isVictory())
 {
@@ -41,7 +42,7 @@ void GameOverScene::handleInput(const InputHandler& input)
 	}
 	else if (input.isKeyPressed('R'))
 	{
-		game_.changeScene(std::make_unique<PlayScene>(game_, mode_, restartLevel_, borderless_));
+		game_.changeScene(std::make_unique<PlayScene>(game_, mode_, restartLevel_, borderless_, inBlockRule_));
 	}
 }
 

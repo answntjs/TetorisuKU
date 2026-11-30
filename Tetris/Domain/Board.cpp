@@ -171,7 +171,6 @@ void Board::merge(const Block& block)
 	const auto cells = block.getWorldCells();
 	const Color color = block.getColor();
 	const auto effect = block.getDestroyEffect();
-	const Color finalColor = (effect != nullptr) ? effect->getTintColor() : color;
 
 	for (const auto& [cx, cy] : cells)
 	{
@@ -191,9 +190,10 @@ void Board::merge(const Block& block)
 
 		Cell& target = grid_[cy][col];
 		target.occupied = true;
-		target.color = finalColor;
+		target.color = color;
 		target.clearable = true;
-		target.effect = effect;
+		target.effect = effect && effect->marksCell(block.getShape(), block.getAngle(),
+			cx - block.getX(), cy - block.getY()) ? effect : nullptr;
 	}
 }
 
@@ -246,6 +246,37 @@ LineClearResult Board::clearFullLines(bool isTSpin)
 	}
 
 	return result;
+}
+
+bool Board::removeLowestEligibleRow(std::vector<std::shared_ptr<IBlockEffect>>& removedEffects)
+{
+	for (int row = getTotalHeight() - 1; row >= hiddenRows_; --row)
+	{
+		const auto& cells = grid_[row];
+		const bool occupied = std::any_of(cells.begin(), cells.end(),
+			[](const Cell& cell) { return cell.occupied; });
+		const bool protectedRow = std::any_of(cells.begin(), cells.end(),
+			[](const Cell& cell) {
+				return cell.occupied && (!cell.clearable || (cell.effect && !cell.effect->allowsItemRowRemoval()));
+			});
+		if (!occupied || protectedRow)
+		{
+			continue;
+		}
+
+		for (const auto& cell : cells)
+		{
+			if (cell.effect)
+			{
+				removedEffects.push_back(cell.effect);
+			}
+		}
+		std::vector<Cell> emptyRow(width_);
+		std::move_backward(grid_.begin(), grid_.begin() + row, grid_.begin() + row + 1);
+		grid_.front() = std::move(emptyRow);
+		return true;
+	}
+	return false;
 }
 
 bool Board::pushGarbageLines(int lineCount, int emptyCount, std::mt19937& rng)
