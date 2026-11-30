@@ -166,7 +166,14 @@ void Console::present()
 			if (cell.fg != lastFg || cell.bg != lastBg)
 			{
 				frame += "\x1b[";
-				frame += std::to_string(toAnsiForeground(cell.fg));
+				if (cell.fg == Color::Ghost)
+				{
+					frame += "38;2;69;69;69";
+				}
+				else
+				{
+					frame += std::to_string(toAnsiForeground(cell.fg));
+				}
 				frame += ';';
 				frame += std::to_string(toAnsiBackground(cell.bg));
 				frame += 'm';

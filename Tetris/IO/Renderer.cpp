@@ -237,7 +237,7 @@ void Renderer::renderPlayer(Console& console, const Player& player, const Stage*
 				const int vr = gy - hidden;
 				if (vr < 0 || vr >= vh) continue;
 				if (col < 0 || col >= bw) continue;
-				console.drawText(ox + 1 + col * 2, oy + vr, "..", Color::DarkGray);
+				console.drawText(ox + 1 + col * 2, oy + vr, "[]", Color::Ghost);
 			}
 		}
 

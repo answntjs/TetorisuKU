@@ -25,7 +25,8 @@ enum class Color : unsigned short {
   Red = 12,
   Violet = 13,
   Yellow = 14,
-  White = 15
+  White = 15,
+  Ghost
 };
 
 enum class BlockType : int {
