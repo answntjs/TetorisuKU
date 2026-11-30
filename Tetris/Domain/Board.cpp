@@ -61,37 +61,38 @@ void Board::reset()
 	grid_.assign(getTotalHeight(), std::vector<Cell>(width_));
 }
 
-int Board::wrapX(int x) const
-{
-	return ((x % width_) + width_) % width_;
-}
-
 bool Board::isCellBlocked(int row, int col) const
 {
-	if (row >= getTotalHeight())
+	if (col < 0 || col >= width_ || row >= getTotalHeight())
 	{
 		return true;
 	}
-	if (row < 0)
+	return row >= 0 && grid_[row][col].occupied;
+}
+
+bool Board::tryMoveHorizontal(Block& block, int dx) const
+{
+	if (borderless_)
 	{
-		if (!borderless_ && (col < 0 || col >= width_))
+		const auto cells = block.getWorldCells(dx);
+		const auto [left, right] = std::minmax_element(cells.begin(), cells.end());
+		if (left->first < 0)
 		{
-			return true;
+			dx += width_ - 1 - right->first;
 		}
+		else if (right->first >= width_)
+		{
+			dx -= left->first;
+		}
+	}
+
+	if (!canPlace(block, dx))
+	{
 		return false;
 	}
-
-	if (!borderless_)
-	{
-		if (col < 0 || col >= width_)
-		{
-			return true;
-		}
-		return grid_[row][col].occupied;
-	}
-
-	const int wx = wrapX(col);
-	return grid_[row][wx].occupied;
+	block.moveBy(dx, 0);
+	block.setLastActionRotate(false);
+	return true;
 }
 
 bool Board::canPlace(const Block& block, int dx, int dy, int testAngle) const
@@ -131,10 +132,6 @@ bool Board::tryRotate(Block& block, bool clockwise) const
 		if (canPlace(block, dx, dy, newAngle))
 		{
 			block.moveBy(dx, dy);
-			if (borderless_)
-			{
-				block.setPos(wrapX(block.getX()), block.getY());
-			}
 			block.setAngle(newAngle);
 			block.setLastActionRotate(true);
 			return true;
@@ -179,17 +176,12 @@ void Board::merge(const Block& block)
 		{
 			continue;
 		}
-		int col = cx;
-		if (borderless_)
-		{
-			col = wrapX(col);
-		}
-		else if (col < 0 || col >= width_)
+		if (cx < 0 || cx >= width_)
 		{
 			continue;
 		}
 
-		Cell& target = grid_[cy][col];
+		Cell& target = grid_[cy][cx];
 		target.occupied = true;
 		target.color = finalColor;
 		target.clearable = true;

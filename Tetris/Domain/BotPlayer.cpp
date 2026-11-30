@@ -70,15 +70,7 @@ void BotPlayer::update(float dt, const InputHandler&, float dropInterval,
 		}
 		else if (currentBlock_->getX() != targetX_)
 		{
-			const int w = board_.getWidth();
-			int dx = targetX_ - currentBlock_->getX();
-			if (board_.isBorderless())
-			{
-				if (dx > w / 2) dx -= w;
-				if (dx < -w / 2) dx += w;
-			}
-
-			bool moved = (dx < 0) ? moveLeft() : moveRight();
+			const bool moved = targetX_ < currentBlock_->getX() ? moveLeft() : moveRight();
 			if (!moved)
 			{
 				hardDrop(outResult, outLocked);
@@ -113,8 +105,8 @@ void BotPlayer::planBestMove()
 	targetX_ = currentBlock_->getX();
 
 	const int w = board_.getWidth();
-	const int minX = board_.isBorderless() ? 0 : -2;
-	const int maxX = board_.isBorderless() ? (w - 1) : (w + 1);
+	const int minX = -2;
+	const int maxX = w + 1;
 
 	for (int angle = 0; angle < 4; ++angle)
 	{
@@ -143,7 +135,7 @@ void BotPlayer::planBestMove()
 			{
 				bestScore = score;
 				targetAngle_ = angle;
-				targetX_ = board_.isBorderless() ? board_.wrapX(x) : x;
+				targetX_ = x;
 			}
 		}
 	}

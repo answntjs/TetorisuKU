@@ -195,12 +195,10 @@ void Renderer::renderPlayer(Console& console, const Player& player, const Stage*
 
 	console.drawText(ox + 1, oy - 1, player.getName(), Color::White);
 
-	const char wallChar = board.isBorderless() ? ':' : '|';
-	const Color sideColor = board.isBorderless() ? Color::DarkGray : wallColor;
 	for (int r = 0; r < vh; ++r)
 	{
-		console.drawChar(ox, oy + r, wallChar, sideColor);
-		console.drawChar(ox + 1 + bw * 2, oy + r, wallChar, sideColor);
+		console.drawChar(ox, oy + r, '|', wallColor);
+		console.drawChar(ox + 1 + bw * 2, oy + r, '|', wallColor);
 	}
 
 	console.drawChar(ox, oy + vh, '+', wallColor);
@@ -234,22 +232,20 @@ void Renderer::renderPlayer(Console& console, const Player& player, const Stage*
 		if (ghostDy > 0)
 		{
 			const auto ghostCells = cur.getWorldCells(0, ghostDy);
-			for (const auto& [gx, gy] : ghostCells)
+			for (const auto& [col, gy] : ghostCells)
 			{
 				const int vr = gy - hidden;
 				if (vr < 0 || vr >= vh) continue;
-				const int col = board.isBorderless() ? board.wrapX(gx) : gx;
 				if (col < 0 || col >= bw) continue;
 				console.drawText(ox + 1 + col * 2, oy + vr, "..", Color::DarkGray);
 			}
 		}
 
 		const auto activeCells = cur.getWorldCells();
-		for (const auto& [ax, ay] : activeCells)
+		for (const auto& [col, ay] : activeCells)
 		{
 			const int vr = ay - hidden;
 			if (vr < 0 || vr >= vh) continue;
-			const int col = board.isBorderless() ? board.wrapX(ax) : ax;
 			if (col < 0 || col >= bw) continue;
 			console.drawText(ox + 1 + col * 2, oy + vr,
 				cur.isRotationLocked() ? "!!" : "[]",

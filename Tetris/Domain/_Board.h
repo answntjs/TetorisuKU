@@ -33,7 +33,7 @@ public:
 	int getHiddenRows() const { return hiddenRows_; }
 	int getTotalHeight() const { return visibleHeight_ + hiddenRows_; }
 
-	int wrapX(int x) const;
+	bool tryMoveHorizontal(Block& block, int dx) const;
 	bool canPlace(const Block& block, int dx = 0, int dy = 0, int testAngle = -1) const;
 	bool tryRotate(Block& block, bool clockwise = true) const;
 	bool checkTSpin(const Block& block) const;

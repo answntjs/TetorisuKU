@@ -70,11 +70,8 @@ void TitleScene::handleInput(const InputHandler &input) {
                         : mode == GameMode::VsBot   ? botLevel_
                         : story                     ? 1
                                                     : startLevel_;
-      game_.changeScene(std::make_unique<PlayScene>(game_, mode, level,
-                                                    !story && borderless_));
+      game_.changeScene(std::make_unique<PlayScene>(game_, mode, level, true));
     }
-  } else if (menu_ == Menu::Classic && input.isKeyPressed('B')) {
-    borderless_ = !borderless_;
   } else if (menu_ != Menu::Main &&
              (selection_ == 0 || (menu_ == Menu::Classic && selection_ == 2))) {
     const bool story = menu_ == Menu::Story;
@@ -136,7 +133,6 @@ void TitleScene::render(Console &console, const Renderer &) const {
       menuText += "\n봇 난이도 (좌우)  " + std::to_string(botLevel_) + " / 5" +
                   (botLevel_ == 5 ? " (점진 가속)" : "");
     }
-    menuText += borderless_ ? "\n[B] 좌우 연결 켜짐" : "\n[B] 좌우 연결 꺼짐";
   }
 
   TextBox menuBox(12, 11, 42, menuText, BorderStyle::Single);

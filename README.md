@@ -19,5 +19,5 @@ Visual Studio에서 `Tetris.slnx`를 열고 `Tetris`를 시작 프로젝트로 �
 ## 팀 확장 지점
 
 - 스테이지는 기믹 객체를 소유하고 발동 시점을 정한다. `StoryGimmick`의 파생 클래스는 효과와 대사 신호를 반환하고, `StoryPresentation`이 사건별 대사와 도트를 고른다. 모방 대사를 추가할 때 기존 효과를 재사용한다.
-- 포털과 블록 저장은 `Board::wrapX`, `Board::setBorderless`, `Player::hold`에서 확장할 수 있다. 스토리의 홀드 도난도 `Player`의 보관 블록을 비우는 공개 함수로 처리한다.
+- 포털과 블록 저장은 `Board::tryMoveHorizontal`, `Board::setBorderless`, `Player::hold`에서 확장할 수 있다. 스토리의 홀드 도난도 `Player`의 보관 블록을 비우는 공개 함수로 처리한다.
 - 아이템은 `IItem`, `Player::addItem`, `Player::useFirstItem`을 사용하고, 줄 삭제로 발동하는 효과는 `IBlockEffect`를 이용할 수 있다. 지급 조건, 사용 키 연결, 인벤토리 화면, 사건을 넘길 때 소지품 처리 방식은 아이템 구현에서 정한다. `Player::reset`은 현재 소지품을 초기화한다.

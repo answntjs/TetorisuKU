@@ -105,29 +105,11 @@ void Player::update(float dt, const InputHandler &input, float dropInterval,
 }
 
 bool Player::moveLeft() {
-  if (!currentBlock_ || !board_.canPlace(*currentBlock_, -1, 0)) {
-    return false;
-  }
-  currentBlock_->moveBy(-1, 0);
-  if (board_.isBorderless()) {
-    currentBlock_->setPos(board_.wrapX(currentBlock_->getX()),
-                          currentBlock_->getY());
-  }
-  currentBlock_->setLastActionRotate(false);
-  return true;
+  return currentBlock_ && board_.tryMoveHorizontal(*currentBlock_, -1);
 }
 
 bool Player::moveRight() {
-  if (!currentBlock_ || !board_.canPlace(*currentBlock_, 1, 0)) {
-    return false;
-  }
-  currentBlock_->moveBy(1, 0);
-  if (board_.isBorderless()) {
-    currentBlock_->setPos(board_.wrapX(currentBlock_->getX()),
-                          currentBlock_->getY());
-  }
-  currentBlock_->setLastActionRotate(false);
-  return true;
+  return currentBlock_ && board_.tryMoveHorizontal(*currentBlock_, 1);
 }
 
 bool Player::softDrop() {
