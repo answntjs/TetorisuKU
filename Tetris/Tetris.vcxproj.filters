@@ -46,6 +46,9 @@
     <ClInclude Include="Domain\_BotPlayer.h">
       <Filter>리소스 파일\Domain</Filter>
     </ClInclude>
+    <ClInclude Include="Domain\_InBlockItem.h">
+      <Filter>리소스 파일\Domain</Filter>
+    </ClInclude>
     <ClInclude Include="Domain\_Player.h">
       <Filter>리소스 파일\Domain</Filter>
     </ClInclude>
@@ -108,7 +111,16 @@
     <ClCompile Include="Domain\BotPlayer.cpp">
       <Filter>리소스 파일\Domain</Filter>
     </ClCompile>
+    <ClCompile Include="Domain\InBlockItem.cpp">
+      <Filter>리소스 파일\Domain</Filter>
+    </ClCompile>
     <ClCompile Include="Domain\Player.cpp">
+      <Filter>리소스 파일\Domain</Filter>
+    </ClCompile>
+    <ClCompile Include="Domain\PlayerInBlock.cpp">
+      <Filter>리소스 파일\Domain</Filter>
+    </ClCompile>
+    <ClCompile Include="Domain\PlayerItems.cpp">
       <Filter>리소스 파일\Domain</Filter>
     </ClCompile>
     <ClCompile Include="Domain\PursuitStage.cpp">

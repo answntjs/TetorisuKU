@@ -24,6 +24,7 @@ private:
 	GameMode mode_;
 	int restartLevel_;
 	bool borderless_;
+	InBlockClearRule inBlockRule_;
 	int storyCase_;
 	bool victory_;
 	std::string pursuitSummary_;

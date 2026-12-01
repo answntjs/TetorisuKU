@@ -10,7 +10,8 @@ class IItem
 public:
 	virtual ~IItem() = default;
 
-	virtual void use(Player& user, GameManager& gm) = 0;
+	// Return false when the effect cannot be applied and the item should stay in its slot.
+	virtual bool use(Player& user, GameManager& gm) = 0;
 	virtual std::string getName() const = 0;
 	virtual std::string getDescription() const = 0;
 };

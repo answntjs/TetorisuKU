@@ -84,6 +84,16 @@ namespace
 			}
 		}
 
+		void shieldEscapePenalty(int uses) override
+		{
+			status_.escapeShieldCount = std::max(status_.escapeShieldCount, uses);
+		}
+
+		void applyEscapePenalty(int times) override
+		{
+			addScore(-settings_.escapePenalty * times);
+		}
+
 		void onBlockLocked(Player& player, const LineClearResult&, GameManager& game) override
 		{
 			if (!player.isAlive() || isCleared(game) || settings_.gimmickChance == 0
@@ -116,7 +126,15 @@ namespace
 			while (escapeTimer_ >= settings_.escapeInterval)
 			{
 				escapeTimer_ -= settings_.escapeInterval;
-				addScore(-settings_.escapePenalty);
+				if (status_.escapeShieldCount > 0)
+				{
+					--status_.escapeShieldCount;
+					player.setBanner("도주 감점 차단!");
+				}
+				else
+				{
+					applyEscapePenalty(1);
+				}
 			}
 
 			for (auto& gimmick : gimmicks_)

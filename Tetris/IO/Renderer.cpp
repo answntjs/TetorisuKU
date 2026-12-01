@@ -3,7 +3,9 @@
 #include "_TextBox.h"
 #include "../Domain/_PursuitStage.h"
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdlib>
 
 void Renderer::drawStoryPortrait(Console& console, int x, int y, int portrait) const
 {
@@ -96,6 +98,12 @@ void Renderer::drawPursuit(Console& console, const PursuitStatus& pursuit, const
 			console.drawText(84, 7, "도둑의 투척", Color::Violet);
 		}
 		return;
+	}
+
+	if (pursuit.escapeShieldCount > 0)
+	{
+		console.drawText(84, 3, "도주 감점 면제 " + std::to_string(pursuit.escapeShieldCount) + "회",
+			Color::SkyBlue);
 	}
 
 	if (const auto* current = gm.getPlayer(0)->getCurrentBlock(); current && current->isRotationLocked())
@@ -241,15 +249,18 @@ void Renderer::renderPlayer(Console& console, const Player& player, const Stage*
 			}
 		}
 
+		const auto effect = cur.getDestroyEffect();
 		const auto activeCells = cur.getWorldCells();
 		for (const auto& [col, ay] : activeCells)
 		{
 			const int vr = ay - hidden;
 			if (vr < 0 || vr >= vh) continue;
 			if (col < 0 || col >= bw) continue;
-			console.drawText(ox + 1 + col * 2, oy + vr,
-				cur.isRotationLocked() ? "!!" : "[]",
-				cur.isRotationLocked() ? Color::Yellow : cur.getColor());
+			const bool marked = effect && effect->marksCell(cur.getShape(), cur.getAngle(),
+				col - cur.getX(), ay - cur.getY());
+			const auto glyph = marked ? effect->getCellGlyph() : cur.isRotationLocked() ? "!!" : "[]";
+			const Color color = marked ? effect->getTintColor() : cur.isRotationLocked() ? Color::Yellow : cur.getColor();
+			console.drawText(ox + 1 + col * 2, oy + vr, glyph, color);
 		}
 	}
 
@@ -307,6 +318,73 @@ void Renderer::renderPlayer(Console& console, const Player& player, const Stage*
 		console.drawText(ox + 1, oy + vh + 1, player.getBannerText(), Color::Yellow);
 	}
 
+	const int rotationLocks = player.getRotationLockBlockCount();
+	const int repeats = player.getRepeatedBlockCount();
+	if (player.isAlive() && (rotationLocks > 0 || repeats > 0))
+	{
+		std::string status;
+		if (rotationLocks > 0)
+		{
+			status = "봉쇄 " + std::to_string(rotationLocks) + "개";
+		}
+		if (repeats > 0)
+		{
+			if (!status.empty())
+			{
+				status += "  ";
+			}
+			status += "반복 " + std::to_string(repeats) + "개";
+		}
+		console.drawText(ox + 1, oy + vh + 2, status, Color::Red);
+	}
+
+	const auto& items = player.getItems();
+	if (!items.empty())
+	{
+		constexpr std::array labels{ "감속", "리롤", "한 줄" };
+		const auto& keys = player.getKeyBinding().useItems;
+		const int itemY = oy + vh + 3;
+		int itemX = ox + 1;
+		for (size_t slot = 0; slot < labels.size(); ++slot)
+		{
+			const int key = keys[slot];
+			const char keyLabel = key == VK_OEM_COMMA ? ','
+				: key == VK_OEM_PERIOD ? '.' : static_cast<char>(key);
+			const int quantity = slot < items.size() ? items[slot].quantity : 0;
+			const std::string label = std::string("[") + keyLabel + "] " + labels[slot]
+				+ " " + std::to_string(quantity);
+			console.drawText(itemX, itemY, label, quantity > 0 ? Color::SkyBlue : Color::DarkGray);
+			itemX += Console::getStringWidth(label) + 2;
+		}
+	}
+
+	if (const int blocks = player.getDropSpeedBlocks(); blocks != 0 && player.isAlive())
+	{
+		const bool accelerated = blocks > 0;
+		console.drawText(ox + 1, oy + vh + 4,
+			std::string(accelerated ? "가속 " : "감속 ") + std::to_string(std::abs(blocks)) + "개 남음",
+			accelerated ? Color::Red : Color::Yellow);
+	}
+
+	if (const auto* item = player.getInBlockItem())
+	{
+		std::string status = item->getName();
+		if (item->isPlaced())
+		{
+			if (item->getRequiredCells() > 1)
+			{
+				const int cleared = item->getRequiredCells() - item->getRemainingCells();
+				status += " " + std::to_string(cleared) + "/4칸";
+			}
+			status += " | " + std::to_string(item->getLockLimitRemaining()) + "개 남음";
+		}
+		else
+		{
+			status += " | 고정 대기";
+		}
+		console.drawText(ox + 1, oy + vh + 5, status, item->getTintColor());
+	}
+
 	if (!player.isAlive())
 	{
 		console.drawText(ox + 6, oy + 9, "게임 오버", Color::Red, Color::Black);
@@ -319,10 +397,16 @@ void Renderer::drawMiniBlock(Console& console, int x, int y, const Block* block)
 	{
 		return;
 	}
-	const auto cells = block->getLocalCells(0);
+	const bool rotationLocked = block->isRotationLocked();
+	const int angle = rotationLocked ? block->getAngle() : 0;
+	const auto cells = block->getLocalCells(angle);
+	const auto effect = block->getDestroyEffect();
 	for (const auto& [cx, cy] : cells)
 	{
-		console.drawText(x + cx * 2, y + cy, "[]", block->getColor());
+		const bool marked = effect && effect->marksCell(block->getShape(), angle, cx, cy);
+		const auto glyph = marked ? effect->getCellGlyph() : rotationLocked ? "!!" : "[]";
+		const Color color = marked ? effect->getTintColor() : rotationLocked ? Color::Yellow : block->getColor();
+		console.drawText(x + cx * 2, y + cy, glyph, color);
 	}
 }
 

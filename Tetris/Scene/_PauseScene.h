@@ -6,7 +6,7 @@
 class PauseScene : public Scene
 {
 public:
-	PauseScene(Game& game, GameMode mode, int startLevel, bool borderless);
+	PauseScene(Game& game, GameMode mode, int startLevel, bool borderless, InBlockClearRule inBlockRule);
 
 	void handleInput(const InputHandler& input) override;
 	void update(float dt) override;
@@ -18,4 +18,5 @@ private:
 	GameMode mode_;
 	int startLevel_;
 	bool borderless_;
+	InBlockClearRule inBlockRule_;
 };

@@ -23,7 +23,7 @@ struct StageConfig
 class Stage
 {
 public:
-	explicit Stage(const StageConfig& config = createOriginalStage(1));
+	explicit Stage(const StageConfig& config = createOriginalStage(1, false));
 	virtual ~Stage() = default;
 
 	virtual void onStart(GameManager& gm);
@@ -31,6 +31,8 @@ public:
 	virtual void onLineClear(Player& player, const LineClearResult& result, GameManager& gm);
 	virtual void onBlockLocked(Player&, const LineClearResult&, GameManager&) {}
 	virtual void onAttackSent(int) {}
+	virtual void shieldEscapePenalty(int) {}
+	virtual void applyEscapePenalty(int) {}
 	virtual const PursuitStatus* getPursuitStatus() const { return nullptr; }
 	virtual bool isCleared(const GameManager& gm) const;
 

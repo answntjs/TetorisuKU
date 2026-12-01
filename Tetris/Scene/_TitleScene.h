@@ -24,6 +24,7 @@ private:
   int startLevel_ = 1;
   int botLevel_ = 1;
   int storyStartLevel_ = 1;
+  InBlockClearRule inBlockRule_ = InBlockClearRule::MarkedCell;
   bool confirmExit_ = false;
 
   float animTimer_ = 0.0f;

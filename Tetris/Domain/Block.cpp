@@ -46,13 +46,21 @@ Block::Block(BlockType shape, Color color,
 
 void Block::block_start(int spawnX, int spawnY) {
   pos_ = {spawnX, spawnY};
-  angle_ = 0;
+  if (!rotationLocked_) {
+    angle_ = 0;
+  }
   lastActionWasRotate_ = false;
 }
 
 void Block::rotate_block(bool clockwise) {
   angle_ = clockwise ? ((angle_ + 1) % 4) : ((angle_ + 3) % 4);
   lastActionWasRotate_ = true;
+}
+
+void Block::setRepeatedShape(BlockType shape) {
+  shape_ = shape;
+  color_ = getDefaultColor(shape);
+  repeatedShape_ = true;
 }
 
 std::array<std::pair<int, int>, 4> Block::getLocalCells(int testAngle) const {

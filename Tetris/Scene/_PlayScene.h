@@ -6,7 +6,7 @@
 class PlayScene : public Scene
 {
 public:
-	PlayScene(Game& game, GameMode mode, int startLevel, bool borderless);
+	PlayScene(Game& game, GameMode mode, int startLevel, bool borderless, InBlockClearRule inBlockRule);
 
 	void onEnter() override;
 	void handleInput(const InputHandler& input) override;
@@ -17,6 +17,7 @@ private:
 	GameMode mode_;
 	int startLevel_;
 	bool borderless_;
+	InBlockClearRule inBlockRule_;
 	GameManager gameManager_;
 	const InputHandler* lastInput_ = nullptr;
 	bool gameOverPushed_ = false;

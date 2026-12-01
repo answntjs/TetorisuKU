@@ -1,18 +1,35 @@
 #include "_GameManager.h"
 #include "../Domain/_PursuitStage.h"
 #include <algorithm>
+#include <array>
 #include <stdexcept>
 #include <utility>
 #include <vector>
 
-void GameManager::setup(GameMode mode, int startLevel, bool borderless, unsigned int seed)
+GameManager::GameManager(std::vector<InBlockEffectDefinition> catalog)
+	: inBlockCatalog_(std::move(catalog))
+{
+}
+
+void GameManager::setup(GameMode mode, int startLevel, bool borderless, unsigned int seed, InBlockClearRule rule)
 {
 	mode_ = mode;
 	const int maxLevel = mode == GameMode::StorySolo ? StoryCaseCount
 		: mode == GameMode::VsBot ? 5 : 8;
 	startLevel_ = std::clamp(startLevel, 1, maxLevel);
 	borderless_ = borderless;
+	inBlockRule_ = rule;
+	inBlockEffects_.clear();
+	for (const auto& effect : inBlockCatalog_)
+	{
+		const auto& modes = effect.modes;
+		if (effect.apply && std::find(modes.begin(), modes.end(), mode) != modes.end())
+		{
+			inBlockEffects_.push_back(effect);
+		}
+	}
 	players_.clear();
+	pendingAttacks_.clear();
 	finished_ = false;
 	victory_ = false;
 	winnerIndex_ = -1;
@@ -60,6 +77,14 @@ void GameManager::setup(GameMode mode, int startLevel, bool borderless, unsigned
 		throw std::invalid_argument("Unknown game mode");
 	}
 
+	// A bot has no human item controls. All other players start with the
+	// same inventory, which stays with the player across stage changes.
+	const size_t humanCount = mode_ == GameMode::VsBot ? 1 : players_.size();
+	for (size_t i = 0; i < humanCount; ++i)
+	{
+		players_[i]->grantStartingItems();
+	}
+
 	stage_->onStart(*this);
 }
 
@@ -72,7 +97,6 @@ void GameManager::update(float dt, const InputHandler& input)
 
 	const float dropInterval = stage_->getConfig().dropIntervalSec;
 	const bool versus = mode_ == GameMode::PvP || mode_ == GameMode::VsBot || mode_ == GameMode::StoryDuel;
-	std::vector<std::pair<int, int>> pendingAttacks;
 
 	for (size_t i = 0; i < players_.size(); ++i)
 	{
@@ -80,6 +104,18 @@ void GameManager::update(float dt, const InputHandler& input)
 		if (!player.isAlive())
 		{
 			continue;
+		}
+
+		if (!player.getItems().empty())
+		{
+			const auto& itemKeys = player.getKeyBinding().useItems;
+			for (size_t slot = 0; slot < itemKeys.size(); ++slot)
+			{
+				if (input.isKeyPressed(itemKeys[slot]))
+				{
+					player.useItem(slot, *this);
+				}
+			}
 		}
 
 		LineClearResult result;
@@ -106,15 +142,23 @@ void GameManager::update(float dt, const InputHandler& input)
 				const int attack = computeAttackLines(result);
 				if (attack > 0)
 				{
-					pendingAttacks.emplace_back(static_cast<int>(i), attack);
+					pendingAttacks_.emplace_back(static_cast<int>(i), attack);
 				}
 			}
 		}
 
+		if (mode_ != GameMode::VsBot || i == 0)
+		{
+			player.processInBlockLock(result, *this);
+		}
+		if (player.isAlive())
+		{
+			player.spawnNextBlock();
+		}
 		stage_->onBlockLocked(player, result, *this);
 	}
 
-	for (const auto& [attackerIndex, attackLines] : pendingAttacks)
+	for (const auto& [attackerIndex, attackLines] : std::exchange(pendingAttacks_, {}))
 	{
 		sendGarbageToOpponents(attackerIndex, attackLines, 1);
 		stage_->onAttackSent(attackerIndex);
@@ -173,6 +217,23 @@ void GameManager::update(float dt, const InputHandler& input)
 		checkBoardWinner();
 		break;
 	}
+}
+
+int GameManager::getInBlockLockLimit() const
+{
+	const int level = stage_ ? stage_->getConfig().stageNumber : 1;
+	constexpr std::array singleLimits{ 9, 9, 8, 8, 7, 7, 6, 5 };
+	constexpr std::array storyLimits{ 9, 8, 7, 6, 5 };
+	int limit = 7;
+	if (mode_ == GameMode::Single)
+	{
+		limit = singleLimits[static_cast<size_t>(std::clamp(level, 1, 8) - 1)];
+	}
+	else if (mode_ == GameMode::StorySolo)
+	{
+		limit = storyLimits[static_cast<size_t>(std::clamp(level, 1, 5) - 1)];
+	}
+	return limit + (inBlockRule_ == InBlockClearRule::AllCells ? 2 : 0);
 }
 
 void GameManager::updateStoryProgress()
@@ -259,6 +320,39 @@ void GameManager::sendGarbageToOpponents(int attackerIndex, int nLines, int xHol
 		{
 			players_[i]->receiveGarbage(nLines, xHoles);
 		}
+	}
+}
+
+void GameManager::queueInBlockAttack(const Player& attacker)
+{
+	if (mode_ != GameMode::PvP && mode_ != GameMode::StoryDuel)
+	{
+		return;
+	}
+
+	for (size_t i = 0; i < players_.size(); ++i)
+	{
+		if (players_[i].get() == &attacker)
+		{
+			pendingAttacks_.emplace_back(static_cast<int>(i), 1);
+			return;
+		}
+	}
+}
+
+void GameManager::shieldStoryEscapePenalty(int uses)
+{
+	if (stage_)
+	{
+		stage_->shieldEscapePenalty(uses);
+	}
+}
+
+void GameManager::applyStoryEscapePenalty(int times)
+{
+	if (stage_)
+	{
+		stage_->applyEscapePenalty(times);
 	}
 }
 

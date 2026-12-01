@@ -4,11 +4,12 @@
 #include "../IO/_TextBox.h"
 #include "_TitleScene.h"
 
-PauseScene::PauseScene(Game& game, GameMode mode, int startLevel, bool borderless)
+PauseScene::PauseScene(Game& game, GameMode mode, int startLevel, bool borderless, InBlockClearRule inBlockRule)
 	: Scene(game)
 	, mode_(mode)
 	, startLevel_(startLevel)
 	, borderless_(borderless)
+	, inBlockRule_(inBlockRule)
 {
 }
 
@@ -20,7 +21,7 @@ void PauseScene::handleInput(const InputHandler& input)
 	}
 	else if (input.isKeyPressed('R'))
 	{
-		game_.changeScene(std::make_unique<PlayScene>(game_, mode_, startLevel_, borderless_));
+		game_.changeScene(std::make_unique<PlayScene>(game_, mode_, startLevel_, borderless_, inBlockRule_));
 	}
 	else if (input.isKeyPressed('T'))
 	{

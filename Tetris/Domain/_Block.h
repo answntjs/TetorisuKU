@@ -14,6 +14,7 @@ public:
 
 	void block_start(int spawnX = 3, int spawnY = 2);
 	void rotate_block(bool clockwise = true);
+	void setRepeatedShape(BlockType shape);
 
 	std::array<std::pair<int, int>, 4> getLocalCells(int testAngle = -1) const;
 	std::array<std::pair<int, int>, 4> getWorldCells(int dx = 0, int dy = 0, int testAngle = -1) const;
@@ -26,6 +27,7 @@ public:
 	int getY() const { return pos_.second; }
 	Color getColor() const { return color_; }
 	bool isRotationLocked() const { return rotationLocked_; }
+	bool hasRepeatedShape() const { return repeatedShape_; }
 	void lockRotation() { rotationLocked_ = true; }
 	bool wasLastActionRotate() const { return lastActionWasRotate_; }
 	std::shared_ptr<IBlockEffect> getDestroyEffect() const { return destroyEffect_; }
@@ -45,5 +47,6 @@ private:
 	Color color_;
 	bool lastActionWasRotate_ = false;
 	bool rotationLocked_ = false;
+	bool repeatedShape_ = false;
 	std::shared_ptr<IBlockEffect> destroyEffect_;
 };

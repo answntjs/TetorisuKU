@@ -3,17 +3,18 @@
 #include "_GameOverScene.h"
 #include "_PauseScene.h"
 
-PlayScene::PlayScene(Game& game, GameMode mode, int startLevel, bool borderless)
+PlayScene::PlayScene(Game& game, GameMode mode, int startLevel, bool borderless, InBlockClearRule inBlockRule)
 	: Scene(game)
 	, mode_(mode)
 	, startLevel_(startLevel)
 	, borderless_(borderless)
+	, inBlockRule_(inBlockRule)
 {
 }
 
 void PlayScene::onEnter()
 {
-	gameManager_.setup(mode_, startLevel_, borderless_);
+	gameManager_.setup(mode_, startLevel_, borderless_, std::random_device{}(), inBlockRule_);
 	gameOverPushed_ = false;
 	briefing_ = isStoryMode(mode_) ? Briefing::Opening : Briefing::Hidden;
 }
@@ -24,7 +25,7 @@ void PlayScene::handleInput(const InputHandler& input)
 	{
 		const int restartLevel = mode_ == GameMode::StorySolo
 			? gameManager_.getStage()->getConfig().stageNumber : startLevel_;
-		game_.pushScene(std::make_unique<PauseScene>(game_, mode_, restartLevel, borderless_));
+		game_.pushScene(std::make_unique<PauseScene>(game_, mode_, restartLevel, borderless_, inBlockRule_));
 		return;
 	}
 
