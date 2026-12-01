@@ -22,37 +22,56 @@ namespace
 
 std::vector<InBlockEffectDefinition> createInBlockEffectCatalog()
 {
+	using Effect = InBlockEffectType;
 	const std::vector allModes{ GameMode::Single, GameMode::PvP, GameMode::VsBot,
 		GameMode::PvE, GameMode::StorySolo, GameMode::StoryDuel };
 	return {
 		{ "아이템 보충", InBlockKind::Buff, allModes,
 			[](Player& player, GameManager&) {
-				const std::string name = player.replenishRandomItem();
-				player.setBanner(name.empty() ? "소지 아이템 최대 보유 중" : name + " +1");
+				return InBlockEffectResult{ Effect::ItemRefill, 0, player.replenishRandomItem() };
 			} },
 		{ "즉시 감속", InBlockKind::Buff, allModes,
-			[](Player& player, GameManager&) { player.activateSlowDrop(); } },
+			[](Player& player, GameManager&) {
+				player.activateSlowDrop();
+				return InBlockEffectResult{ Effect::SlowDrop, player.getDropSpeedBlocks() };
+			} },
 		{ "즉시 한 줄 제거", InBlockKind::Buff, allModes,
 			[](Player& player, GameManager&) {
-				if (!player.removeLowestRow())
-				{
-					player.setBanner("한 줄 제거 대상 없음");
-				}
+				return InBlockEffectResult{ player.removeLowestRow() ? Effect::RowRemoved : Effect::NoRemovableRow };
 			} },
 		{ "상대 방해 줄", InBlockKind::Buff, { GameMode::PvP, GameMode::StoryDuel },
-			[](Player& player, GameManager& game) { game.queueInBlockAttack(player); } },
+			[](Player& player, GameManager& game) {
+				game.queueInBlockAttack(player);
+				return InBlockEffectResult{ Effect::AttackLine };
+			} },
 		{ "도주 감점 면제", InBlockKind::Buff, { GameMode::StorySolo },
-			[](Player&, GameManager& game) { game.shieldStoryEscapePenalty(1); } },
+			[](Player&, GameManager& game) {
+				game.shieldStoryEscapePenalty(1);
+				return InBlockEffectResult{ Effect::EscapeShield };
+			} },
 		{ "낙하 가속", InBlockKind::Debuff, allModes,
-			[](Player& player, GameManager&) { player.activateFastDrop(); } },
+			[](Player& player, GameManager&) {
+				player.activateFastDrop();
+				return InBlockEffectResult{ Effect::FastDrop, player.getDropSpeedBlocks() };
+			} },
 		{ "자기 방해 줄", InBlockKind::Debuff, allModes,
-			[](Player& player, GameManager&) { player.receiveGarbage(1, 2); } },
+			[](Player& player, GameManager&) {
+				player.receiveGarbage(1, 2);
+				return InBlockEffectResult{ Effect::GarbageLine };
+			} },
 		{ "추격 점수 감소", InBlockKind::Debuff, { GameMode::StorySolo },
-			[](Player&, GameManager& game) { game.applyStoryEscapePenalty(2); } },
+			[](Player&, GameManager& game) {
+				game.applyStoryEscapePenalty(2);
+				return InBlockEffectResult{ Effect::PursuitPenalty };
+			} },
 		{ "회전 봉쇄", InBlockKind::Debuff, allModes,
-			[](Player& player, GameManager&) { player.lockNextBlockRotations(); } },
+			[](Player& player, GameManager&) {
+				return InBlockEffectResult{ Effect::RotationLock, player.lockNextBlockRotations() };
+			} },
 		{ "같은 모양 반복", InBlockKind::Debuff, allModes,
-			[](Player& player, GameManager&) { player.repeatNextBlockShape(); } }
+			[](Player& player, GameManager&) {
+				return InBlockEffectResult{ Effect::RepeatShape, player.repeatNextBlockShape() };
+			} }
 	};
 }
 
@@ -95,7 +114,7 @@ bool InBlockItem::tick()
 	return --remainingLocks_ == 0;
 }
 
-void InBlockItem::apply(Player& player, GameManager& game) const
+InBlockEffectResult InBlockItem::apply(Player& player, GameManager& game) const
 {
-	effect_.apply(player, game);
+	return effect_.apply(player, game);
 }

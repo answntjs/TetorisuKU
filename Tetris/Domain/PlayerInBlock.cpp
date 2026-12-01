@@ -9,16 +9,17 @@ namespace
 	constexpr int kQueuedDebuffBlocks = 3;
 }
 
-void Player::lockNextBlockRotations()
+int Player::lockNextBlockRotations()
 {
 	pendingRotationLocks_ = kQueuedDebuffBlocks;
+	return pendingRotationLocks_;
 }
 
-void Player::repeatNextBlockShape()
+int Player::repeatNextBlockShape()
 {
 	if (nextBlocks_.empty())
 	{
-		return;
+		return 0;
 	}
 
 	const BlockType shape = nextBlocks_.front()->getShape();
@@ -27,6 +28,7 @@ void Player::repeatNextBlockShape()
 	{
 		nextBlocks_[i]->setRepeatedShape(shape);
 	}
+	return static_cast<int>(count);
 }
 
 int Player::getRotationLockBlockCount() const
@@ -80,11 +82,28 @@ void Player::processInBlockLock(const LineClearResult& result, GameManager& game
 		const auto resolved = inBlockItem_;
 		discardInBlockItem();
 		const bool buff = resolved->getKind() == InBlockKind::Buff;
-		const bool activate = buff == satisfied;
-		setBanner(resolved->getName() + (activate ? " 발동!" : satisfied ? " 해제!" : " 만료"));
-		if (activate)
+		if (buff != satisfied)
 		{
-			resolved->apply(*this, game);
+			setBanner(resolved->getName() + (satisfied ? " 해제!" : " 만료"));
+			return;
+		}
+
+		const auto effect = resolved->apply(*this, game);
+		if (isStoryMode(game.getMode()) && effect.type != InBlockEffectType::None)
+		{
+			storyItemNotice_ = { effect, resolved->getKind(), 3.0f };
+		}
+		else if (effect.type == InBlockEffectType::ItemRefill)
+		{
+			setBanner(effect.replenishedItem.empty() ? "소지 아이템 최대 보유 중" : effect.replenishedItem + " +1");
+		}
+		else if (effect.type == InBlockEffectType::NoRemovableRow)
+		{
+			setBanner("한 줄 제거 대상 없음");
+		}
+		else
+		{
+			setBanner(resolved->getName() + " 발동!");
 		}
 		return;
 	}

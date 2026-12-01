@@ -102,12 +102,12 @@ void TitleScene::update(float dt) {
 
 void TitleScene::render(Console &console, const Renderer &) const {
   TextBox logoBox(28, 2, 58,
-                  "#####  #####  #####  ####   ###   #### \n"
-                  "  #    #        #    #   #   #   #     \n"
-                  "  #    ####     #    ####    #    ###  \n"
-                  "  #    #        #    #  #    #       # \n"
-                  "  #    #####    #    #   #  ###  ####  ",
-                  BorderStyle::Bold); // 게임 제목 정하기!!!
+                  "     #####  #####  #####  ####    ###    ####  #####\n"
+                  "       #    #        #    #   #  #   #  #      #\n"
+                  "       #    ####     #    ####   #####  #      ####\n"
+                  "       #    #        #    #  #   #   #  #      #\n"
+                  "       #    #####    #    #   #  #   #   ####  #####",
+                  BorderStyle::Bold);
   logoBox.setTitle(kGameTitle);
   logoBox.setColors(Color::SkyBlue, Color::Yellow, Color::Black, true);
   logoBox.draw(console);

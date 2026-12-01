@@ -3,7 +3,7 @@
 #include <memory>
 #include <vector>
 
-inline constexpr const char *kGameTitle = "TetorisuKU(가제)"; // 제목
+inline constexpr const char *kGameTitle = "TETRACE";
 
 class Player;
 class GameManager;

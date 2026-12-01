@@ -12,41 +12,45 @@ void Renderer::drawStoryPortrait(Console& console, int x, int y, int portrait) c
 	StoryPresentation::drawPortrait(console, x, y, portrait);
 }
 
-void Renderer::renderStoryBriefing(Console& console, const GameManager& gm, bool handoff) const
+void Renderer::renderStoryBriefing(Console& console, const GameManager& gm,
+	const StoryPresentation::DialogueLine& line, bool handoff, bool lastLine) const
 {
+	using StoryPresentation::Speaker;
 	const bool solo = gm.getMode() == GameMode::StorySolo;
-	const int caseNumber = gm.getStage()->getConfig().stageNumber;
-	drawStoryPortrait(console, 12, 12, 0);
-	drawStoryPortrait(console, 92, 12, solo ? caseNumber : StoryCaseCount);
-	console.drawText(17, 21, solo ? "형사" : "1P 경찰", Color::SkyBlue);
-	console.drawText(93, 21, solo ? "용의자" : "2P 도둑", Color::Violet);
+	const bool onRight = line.speaker == Speaker::Detective || line.speaker == Speaker::Thief;
+	const auto accent = line.speaker == Speaker::TeamLeader ? Color::Yellow
+		: line.speaker == Speaker::Thief ? Color::Violet : Color::SkyBlue;
+	const int width = console.getWidth();
+	const int margin = width / 10;
+	const int speakerCenter = width / 2 + (onRight ? width / 8 : -width / 8);
+	const auto* stage = gm.getStage();
+	const int target = stage->getPursuitStatus()->target;
 
-	std::string body;
+	const std::string heading = solo
+		? std::string(handoff ? "다음 사건  |  " : "수사 브리핑  |  ") + stage->getConfig().name
+		: "2인 추격전  |  경찰과 도둑";
+	console.drawText(margin, 2, heading, Color::SkyBlue);
+	StoryPresentation::drawBriefingPortrait(console, speakerCenter, 6, line.speaker, onRight);
+
+	TextBox box(margin, 23, width - 2 * margin - 4, std::string(line.text), BorderStyle::Bold);
+	box.setTitle(std::string(StoryPresentation::speakerName(line.speaker)));
+	box.setFixedHeight(4);
+	box.setColors(Color::White, accent, Color::Black, true);
+	box.draw(console);
+
 	if (solo)
 	{
-		if (handoff)
-		{
-			StoryPresentation::drawIcon(console, 17, 8, StoryPresentation::Icon::Arrest);
-		}
-		body = gm.getStage()->getConfig().name + "\n\n";
-		body += StoryPresentation::briefing(caseNumber, handoff);
-		body += "\n\n줄을 지우면 용의자와의 거리가 줄어든다.\n";
-		body += "체포 목표  " + std::to_string(gm.getStage()->getPursuitStatus()->target) + "점\n";
+		console.drawText(margin, 30, "줄을 지우면 용의자와의 거리가 줄어든다.  체포 목표 "
+			+ std::to_string(target) + "점", Color::Gray);
 	}
 	else
 	{
-		body = "경찰  \"이번엔 놓치지 않는다.\"\n"
-			"도둑  \"따라올 수 있으면 와 봐.\"\n\n"
-			"경찰은 3000점에 체포, 도둑은 0점에 도주.\n"
-			"1P WASD / SPACE / LSHIFT\n"
-			"2P 방향키 / RSHIFT / ENTER\n";
+		console.drawText(margin, 30, "경찰은 " + std::to_string(target) + "점에 체포, 도둑은 0점에 도주.", Color::Gray);
+		console.drawText(margin, 31, "1P WASD / SPACE / LSHIFT    2P 방향키 / RSHIFT / ENTER", Color::Gray);
 	}
-	body += "\n[ENTER / SPACE] 추격 시작";
 
-	TextBox box(31, 9, 56, body, BorderStyle::Bold);
-	box.setTitle(handoff ? "다음 사건" : solo ? "수사 브리핑" : "경찰과 도둑");
-	box.setColors(Color::White, Color::SkyBlue, Color::Black, true);
-	box.draw(console);
+	const std::string prompt = lastLine ? "[ENTER / SPACE] 추격 시작" : "[ENTER / SPACE] 다음 대사";
+	console.drawText(width - margin - Console::getStringWidth(prompt), 33, prompt, accent);
 }
 
 void Renderer::renderStoryPromotion(Console& console, const std::string& result) const
@@ -169,7 +173,7 @@ void Renderer::renderGame(Console& console, const GameManager& gm) const
 		const Player* p = gm.getPlayer(i);
 		if (p)
 		{
-			renderPlayer(console, *p, stage);
+			renderPlayer(console, *p, stage, gm.getMode() == GameMode::StoryDuel && i == 1);
 		}
 	}
 
@@ -189,7 +193,7 @@ void Renderer::renderGame(Console& console, const GameManager& gm) const
 	}
 }
 
-void Renderer::renderPlayer(Console& console, const Player& player, const Stage* stage) const
+void Renderer::renderPlayer(Console& console, const Player& player, const Stage* stage, bool thief) const
 {
 	const Board& board = player.getBoard();
 	const int ox = player.getViewport().originX;
@@ -383,6 +387,12 @@ void Renderer::renderPlayer(Console& console, const Player& player, const Stage*
 			status += " | 고정 대기";
 		}
 		console.drawText(ox + 1, oy + vh + 5, status, item->getTintColor());
+	}
+	else if (const auto& notice = player.getStoryItemNotice(); notice.timeLeft > 0.0f)
+	{
+		const auto text = StoryPresentation::itemNotice(notice.effect, notice.kind, thief);
+		const auto color = notice.kind == InBlockKind::Buff ? Color::SkyBlue : Color::Red;
+		console.drawText(ox + 1, oy + vh + 5, text, color);
 	}
 
 	if (!player.isAlive())

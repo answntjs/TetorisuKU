@@ -16,7 +16,22 @@ void PlayScene::onEnter()
 {
 	gameManager_.setup(mode_, startLevel_, borderless_, std::random_device{}(), inBlockRule_);
 	gameOverPushed_ = false;
-	briefing_ = isStoryMode(mode_) ? Briefing::Opening : Briefing::Hidden;
+	lastInput_ = nullptr;
+	briefing_ = {};
+	if (isStoryMode(mode_))
+	{
+		beginBriefing(false);
+	}
+}
+
+void PlayScene::beginBriefing(bool handoff)
+{
+	const int caseNumber = gameManager_.getStage()->getConfig().stageNumber;
+	briefing_ = mode_ == GameMode::StorySolo
+		? StoryPresentation::briefing(caseNumber, handoff)
+		: StoryPresentation::duelBriefing();
+	briefingLine_ = 0;
+	briefingHandoff_ = handoff;
 }
 
 void PlayScene::handleInput(const InputHandler& input)
@@ -29,11 +44,15 @@ void PlayScene::handleInput(const InputHandler& input)
 		return;
 	}
 
-	if (briefing_ != Briefing::Hidden)
+	if (!briefing_.empty())
 	{
 		if (input.isKeyPressed(VK_RETURN) || input.isKeyPressed(VK_SPACE))
 		{
-			briefing_ = Briefing::Hidden;
+			++briefingLine_;
+			if (briefingLine_ == briefing_.size())
+			{
+				briefing_ = {};
+			}
 		}
 		return;
 	}
@@ -65,16 +84,17 @@ void PlayScene::update(float dt)
 		if (mode_ == GameMode::StorySolo
 			&& gameManager_.getStage()->getConfig().stageNumber != previousCase)
 		{
-			briefing_ = Briefing::Handoff;
+			beginBriefing(true);
 		}
 	}
 }
 
 void PlayScene::render(Console& console, const Renderer& renderer) const
 {
-	if (briefing_ != Briefing::Hidden)
+	if (!briefing_.empty())
 	{
-		renderer.renderStoryBriefing(console, gameManager_, briefing_ == Briefing::Handoff);
+		renderer.renderStoryBriefing(console, gameManager_, briefing_[briefingLine_],
+			briefingHandoff_, briefingLine_ + 1 == briefing_.size());
 	}
 	else
 	{

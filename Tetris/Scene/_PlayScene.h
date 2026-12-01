@@ -1,7 +1,9 @@
 #pragma once
 
 #include "../Core/_GameManager.h"
+#include "../IO/_StoryPresentation.h"
 #include "_Scene.h"
+#include <cstddef>
 
 class PlayScene : public Scene
 {
@@ -14,6 +16,8 @@ public:
 	void render(Console& console, const Renderer& renderer) const override;
 
 private:
+	void beginBriefing(bool handoff);
+
 	GameMode mode_;
 	int startLevel_;
 	bool borderless_;
@@ -21,6 +25,7 @@ private:
 	GameManager gameManager_;
 	const InputHandler* lastInput_ = nullptr;
 	bool gameOverPushed_ = false;
-	enum class Briefing { Hidden, Opening, Handoff };
-	Briefing briefing_ = Briefing::Hidden;
+	std::span<const StoryPresentation::DialogueLine> briefing_;
+	std::size_t briefingLine_ = 0;
+	bool briefingHandoff_ = false;
 };

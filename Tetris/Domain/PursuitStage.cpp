@@ -11,6 +11,7 @@ namespace
 	constexpr int kDuelTarget = 3000;
 	constexpr float kNoticeDuration = 2.0f;
 
+	// 기믹 가중치 순서: 홀드 도난, 가짜 NEXT, 인질, 회전 봉쇄, 공포 층
 	constexpr std::array<StoryCase, StoryCaseCount> kCases = { {
 		{ "경범죄", 650, 20.0f, 25, 0.60f, 0, { 0, 0, 0, 0, 0 } },
 		{ "소매치기", 700, 18.0f, 30, 0.55f, 14, { 100, 0, 0, 0, 0 } },

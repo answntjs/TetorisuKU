@@ -26,6 +26,7 @@ void Player::reset(bool borderless, unsigned int seed) {
   rerollRng_.seed(seed ^ 0x4b1d29c3u);
   holdBlock_.reset();
   nextBlocks_.clear();
+  dropSpeedBlocks_ = 0;
   pendingRotationLocks_ = 0;
   canHold_ = true;
   comboCount_ = 0;
@@ -38,6 +39,7 @@ void Player::reset(bool borderless, unsigned int seed) {
   dropTimer_ = 0.0f;
   bannerText_.clear();
   bannerTimer_ = 0.0f;
+  storyItemNotice_ = {};
 
   for (int i = 0; i < NextPreviewCount; ++i) {
     nextBlocks_.push_back(factory_.createNextBlock());
@@ -452,6 +454,7 @@ void Player::setBanner(const std::string &text, float duration) {
 }
 
 void Player::updateBanner(float dt) {
+  storyItemNotice_.timeLeft = std::max(0.0f, storyItemNotice_.timeLeft - dt);
   if (bannerTimer_ > 0.0f) {
     bannerTimer_ -= dt;
     if (bannerTimer_ <= 0.0f) {

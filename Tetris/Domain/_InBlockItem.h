@@ -7,12 +7,26 @@
 
 enum class InBlockKind { Buff, Debuff };
 
+enum class InBlockEffectType
+{
+	None, ItemRefill, SlowDrop, RowRemoved, NoRemovableRow, AttackLine,
+	EscapeShield, FastDrop, GarbageLine, PursuitPenalty, RotationLock, RepeatShape
+};
+
+struct InBlockEffectResult
+{
+	InBlockEffectType type = InBlockEffectType::None;
+	// For fall-speed effects, the sign follows Player::getDropSpeedBlocks().
+	int blockCount = 0;
+	std::string replenishedItem;
+};
+
 struct InBlockEffectDefinition
 {
 	std::string name;
 	InBlockKind kind;
 	std::vector<GameMode> modes;
-	std::function<void(Player&, GameManager&)> apply;
+	std::function<InBlockEffectResult(Player&, GameManager&)> apply;
 };
 
 std::vector<InBlockEffectDefinition> createInBlockEffectCatalog();
@@ -31,7 +45,7 @@ public:
 
 	void place(int lockLimit);
 	bool tick();
-	void apply(Player& player, GameManager& game) const;
+	InBlockEffectResult apply(Player& player, GameManager& game) const;
 	bool isPlaced() const { return placed_; }
 	bool isSatisfied() const { return remainingCells_ == 0; }
 	int getLockLimitRemaining() const { return remainingLocks_; }

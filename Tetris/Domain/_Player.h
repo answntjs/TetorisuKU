@@ -3,6 +3,7 @@
 #include "_Block.h"
 #include "_BlockFactory.h"
 #include "_Board.h"
+#include "_InBlockItem.h"
 #include "../Core/_IItem.h"
 #include "../IO/_InputHandler.h"
 #include "../Core/_Types.h"
@@ -11,8 +12,6 @@
 #include <optional>
 #include <string>
 #include <vector>
-
-class InBlockItem;
 
 class Player
 {
@@ -24,6 +23,13 @@ public:
 	{
 		std::unique_ptr<IItem> item;
 		int quantity = 1;
+	};
+
+	struct InBlockNotice
+	{
+		InBlockEffectResult effect;
+		InBlockKind kind = InBlockKind::Buff;
+		float timeLeft = 0.0f;
 	};
 
 	Player(const std::string& name, const KeyBinding& keyBinding, const Viewport& viewport,
@@ -56,12 +62,13 @@ public:
 	bool useItem(size_t slot, GameManager& gm);
 	void activateSlowDrop();
 	void activateFastDrop();
-	void lockNextBlockRotations();
-	void repeatNextBlockShape();
+	int lockNextBlockRotations();
+	int repeatNextBlockShape();
 	bool rerollNextBlock();
 	bool removeLowestRow();
 	void processInBlockLock(const LineClearResult& result, GameManager& game);
 	const InBlockItem* getInBlockItem() const { return inBlockItem_.get(); }
+	const InBlockNotice& getStoryItemNotice() const { return storyItemNotice_; }
 	bool useFirstItem(GameManager& gm);
 
 	void setBorderless(bool borderless) { board_.setBorderless(borderless); }
@@ -135,6 +142,7 @@ private:
 	int pendingRotationLocks_ = 0;
 	std::mt19937 inBlockRng_;
 	std::shared_ptr<InBlockItem> inBlockItem_;
+	InBlockNotice storyItemNotice_;
 	int inBlockWait_ = 0;
 	size_t inBlockCycle_ = 0;
 };
