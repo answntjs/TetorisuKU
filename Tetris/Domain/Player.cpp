@@ -420,10 +420,11 @@ bool Player::rerollNextBlock() {
   }
 
   const BlockType firstShape = nextBlocks_.front()->getShape();
+  const auto destroyEffect = nextBlocks_.front()->getDestroyEffect();
   std::uniform_int_distribution<size_t> choose(0, candidateCount - 1);
   const BlockType replacement = candidates[choose(rerollRng_)];
-  nextBlocks_.front() =
-      std::make_unique<Block>(replacement, Block::getDefaultColor(replacement));
+  nextBlocks_.front() = std::make_unique<Block>(
+      replacement, Block::getDefaultColor(replacement), destroyEffect);
   if (fakeNextPreview_ == replacement) {
     fakeNextPreview_ = firstShape;
   }
