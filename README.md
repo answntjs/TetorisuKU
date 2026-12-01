@@ -3,7 +3,7 @@
 
 ## 실행
 
-Windows에서 Visual Studio와 C++ 데스크톱 개발 도구(MSVC v145, Windows SDK)를 준비한다. `Tetris.slnx`를 열고 `Tetris`를 시작 프로젝트로 지정한 뒤 `Debug | x64`에서 빌드하고 실행한다. 프로젝트는 C++20을 사용하고 기본 콘솔 크기는 **120×36**이다. `Tetris_Original`은 비교용 원본 프로젝트다.
+Windows에서 Visual Studio의 C++ 데스크톱 개발 도구(MSVC v143, Windows SDK)를 준비한다. `Tetris.slnx`를 열고 `Debug | x64`에서 `Tetris`를 시작 프로젝트로 지정한다. 솔루션 탐색기에서 `Tetris` 프로젝트를 빌드한 뒤 실행한다. 프로젝트는 C++20을 사용하고 기본 콘솔 크기는 **120×36**이다. 비교용 `Tetris_Original`은 기본 설정에서 MSVC v145를 사용한다.
 
 ## 플레이
 
