@@ -23,7 +23,7 @@ void Game::run()
 		prevTime = now;
 		dt = std::min(dt, 0.05f);
 
-		input_.update(dt);
+		input_.update();
 
 		if (!sceneStack_.empty())
 		{

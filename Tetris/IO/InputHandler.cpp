@@ -1,70 +1,69 @@
 #include "_InputHandler.h"
-
-InputHandler::InputHandler()
-{
-	DWORD delayVal = 1;
-	if (SystemParametersInfoW(SPI_GETKEYBOARDDELAY, 0, &delayVal, 0))
-	{
-		// 0..3 -> 250ms, 500ms, 750ms, 1000ms
-		systemRepeatDelay_ = 0.25f * static_cast<float>(delayVal + 1);
-	}
-
-	DWORD speedVal = 31;
-	if (SystemParametersInfoW(SPI_GETKEYBOARDSPEED, 0, &speedVal, 0))
-	{
-		// 0..31 -> ~2.5 to ~30 repeats/sec
-		const float repeatsPerSec = 2.5f + (static_cast<float>(speedVal) / 31.0f) * 27.5f;
-		systemRepeatInterval_ = 1.0f / repeatsPerSec;
-	}
-
-	reset();
-}
+#include <algorithm>
 
 void InputHandler::reset()
 {
-	prevKeys_.fill(false);
+	pressedKeys_.fill(false);
 	currKeys_.fill(false);
-	holdTimers_.fill(0.0f);
 	repeatTriggered_.fill(false);
-	repeatTimers_.fill(0.0f);
 }
 
-void InputHandler::update(float dt)
+void InputHandler::update()
 {
-	prevKeys_ = currKeys_;
+	pressedKeys_.fill(false);
 	repeatTriggered_.fill(false);
 
+	// A release can go to another window after switching away from the game.
 	for (int vk = 0; vk < KeyCount; ++vk)
 	{
-		const bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
-		currKeys_[vk] = down;
-
-		if (down)
+		if (currKeys_[vk] && (GetAsyncKeyState(vk) & 0x8000) == 0)
 		{
-			if (!prevKeys_[vk])
-			{
-				holdTimers_[vk] = 0.0f;
-				repeatTimers_[vk] = 0.0f;
-				repeatTriggered_[vk] = true;
-			}
-			else
-			{
-				holdTimers_[vk] += dt;
-				if (holdTimers_[vk] >= systemRepeatDelay_)
-				{
-					repeatTimers_[vk] += dt;
-					if (repeatTimers_[vk] >= systemRepeatInterval_)
-					{
-						repeatTimers_[vk] -= systemRepeatInterval_;
-						repeatTriggered_[vk] = true;
-					}
-				}
-			}
+			currKeys_[vk] = false;
 		}
-		else
+	}
+
+	std::array<INPUT_RECORD, 32> records{};
+	DWORD pending = 0;
+	if (!GetNumberOfConsoleInputEvents(inputHandle_, &pending))
+	{
+		reset();
+		return;
+	}
+
+	while (pending > 0)
+	{
+		DWORD read = 0;
+		const DWORD count = std::min(pending, static_cast<DWORD>(records.size()));
+		if (!ReadConsoleInputW(inputHandle_, records.data(), count, &read) || read == 0)
 		{
-			holdTimers_[vk] = 0.0f;
-			repeatTimers_[vk] = 0.0f;
+			break;
+		}
+		pending -= read;
+		for (DWORD i = 0; i < read; ++i)
+		{
+			const auto& record = records[i];
+			if (record.EventType == FOCUS_EVENT && !record.Event.FocusEvent.bSetFocus)
+			{
+				reset();
+			}
+			if (record.EventType != KEY_EVENT)
+			{
+				continue;
+			}
+
+			const auto& key = record.Event.KeyEvent;
+			const auto vk = key.wVirtualKeyCode == VK_SHIFT
+				? MapVirtualKeyW(key.wVirtualScanCode, MAPVK_VSC_TO_VK_EX)
+				: key.wVirtualKeyCode;
+			if (vk == 0 || vk >= KeyCount)
+			{
+				continue;
+			}
+
+			const bool down = key.bKeyDown != FALSE;
+			pressedKeys_[vk] = pressedKeys_[vk] || (down && !currKeys_[vk]);
+			repeatTriggered_[vk] = repeatTriggered_[vk] || down;
+			currKeys_[vk] = down;
 		}
 	}
 }
@@ -78,11 +77,7 @@ bool InputHandler::isKeyDown(int vk) const
 bool InputHandler::isKeyPressed(int vk, bool allowRepeat) const
 {
 	if (vk < 0 || vk >= KeyCount) return false;
-	if (allowRepeat)
-	{
-		return repeatTriggered_[vk];
-	}
-	return currKeys_[vk] && !prevKeys_[vk];
+	return allowRepeat ? repeatTriggered_[vk] : pressedKeys_[vk];
 }
 
 bool InputHandler::isKeyRepeated(int vk) const
@@ -93,7 +88,6 @@ bool InputHandler::isKeyRepeated(int vk) const
 
 bool InputHandler::isAnyKeyPressed() const
 {
-	// Skip mouse buttons (1..6) and modifier-only noise if desired; check standard keyboard keys
 	for (int vk = 0x08; vk < KeyCount; ++vk)
 	{
 		if (vk == VK_LSHIFT || vk == VK_RSHIFT || vk == VK_SHIFT ||
@@ -102,7 +96,7 @@ bool InputHandler::isAnyKeyPressed() const
 		{
 			continue;
 		}
-		if (currKeys_[vk] && !prevKeys_[vk])
+		if (pressedKeys_[vk])
 		{
 			return true;
 		}

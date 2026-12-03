@@ -36,9 +36,7 @@ class InputHandler
 public:
 	static constexpr int KeyCount = 256;
 
-	InputHandler();
-
-	void update(float dt);
+	void update();
 	void reset();
 
 	bool isKeyDown(int vk) const;
@@ -47,11 +45,8 @@ public:
 	bool isAnyKeyPressed() const;
 
 private:
-	float systemRepeatDelay_ = 0.50f;
-	float systemRepeatInterval_ = 0.033f;
-	std::array<bool, KeyCount> prevKeys_{};
+	HANDLE inputHandle_ = GetStdHandle(STD_INPUT_HANDLE);
+	std::array<bool, KeyCount> pressedKeys_{};
 	std::array<bool, KeyCount> currKeys_{};
-	std::array<float, KeyCount> holdTimers_{};
 	std::array<bool, KeyCount> repeatTriggered_{};
-	std::array<float, KeyCount> repeatTimers_{};
 };
