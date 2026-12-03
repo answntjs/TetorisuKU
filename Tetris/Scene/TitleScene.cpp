@@ -176,7 +176,7 @@ void TitleScene::render(Console &console, const Renderer &) const {
     }
   }
 
-  console.drawText(36, 30,
+  console.drawText(36, 29,
                    menu_ == Menu::Main ? "[ENTER / SPACE] 선택    [ESC] 종료"
                                        : "[ENTER / SPACE] 시작    [ESC] 뒤로",
                    Color::Yellow);

@@ -1,6 +1,7 @@
 #include "_GameOverScene.h"
 #include "../Core/_Game.h"
 #include "../Domain/_PursuitStage.h"
+#include "../IO/_StoryPresentation.h"
 #include "_PlayScene.h"
 #include "../IO/_TextBox.h"
 #include "_TitleScene.h"
@@ -36,7 +37,13 @@ GameOverScene::GameOverScene(Game& game, const GameManager& match)
 
 void GameOverScene::handleInput(const InputHandler& input)
 {
-	if (input.isKeyPressed(VK_RETURN) || input.isKeyPressed(VK_SPACE) || input.isKeyPressed('T'))
+	const bool advance = input.isKeyPressed(VK_RETURN) || input.isKeyPressed(VK_SPACE);
+	if (advance && showsPromotion() && promotionLine_ + 1 < StoryPresentation::promotion().size())
+	{
+		++promotionLine_;
+		return;
+	}
+	if (advance || input.isKeyPressed('T'))
 	{
 		game_.changeScene(std::make_unique<TitleScene>(game_));
 	}
@@ -54,7 +61,8 @@ void GameOverScene::render(Console& console, const Renderer& renderer) const
 {
 	if (showsPromotion())
 	{
-		renderer.renderStoryPromotion(console, message_);
+		const auto lines = StoryPresentation::promotion();
+		renderer.renderStoryPromotion(console, message_, lines[promotionLine_], promotionLine_ + 1 == lines.size());
 		return;
 	}
 	std::string body = message_ + "\n\n" + pursuitSummary_;

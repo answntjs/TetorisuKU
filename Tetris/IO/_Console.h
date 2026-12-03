@@ -15,12 +15,14 @@ class Console
 {
 public:
 	static constexpr int DefaultWidth = 120;
-	static constexpr int DefaultHeight = 36;
+	static constexpr int DefaultHeight = 30;
+	static constexpr int DefaultWindowHeight = 40;
 
 	explicit Console(std::ostream& out = std::cout, int width = DefaultWidth, int height = DefaultHeight);
 	~Console();
 
 	void clear(Color bg = Color::Black);
+	bool checkViewport();
 	void present();
 
 	void drawChar(int x, int y, char ch, Color fg = Color::Gray, Color bg = Color::Black);
@@ -55,6 +57,6 @@ private:
 	std::vector<ScreenCell> backBuffer_;
 	bool isWindowsTerminal_ = false;
 	bool showingSizeWarning_ = false;
-	int lastWarnW_ = 0;
-	int lastWarnH_ = 0;
+	int lastViewportWidth_ = 0;
+	int lastViewportHeight_ = 0;
 };

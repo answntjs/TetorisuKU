@@ -52,7 +52,7 @@ void GameManager::setup(GameMode mode, int startLevel, bool borderless, unsigned
 	case GameMode::StoryDuel:
 	{
 		const bool story = mode_ == GameMode::StoryDuel;
-		const int top = story ? 9 : 3;
+		const int top = story ? 6 : 3;
 		stage_ = story ? makeStoryDuelStage(borderless_)
 			: std::make_unique<Stage>(Stage::createPvPStage(borderless_));
 		players_.push_back(std::make_unique<Player>(story ? "1P 경찰" : "플레이어 1",
@@ -71,7 +71,7 @@ void GameManager::setup(GameMode mode, int startLevel, bool borderless, unsigned
 	case GameMode::StorySolo:
 		stage_ = makeStorySoloStage(startLevel_, borderless_, storyRng_());
 		players_.push_back(std::make_unique<Player>(
-			"경찰", KeyBinding::SingleDefault(), Viewport{ 36, 10 }, borderless_, seed));
+			"경찰", KeyBinding::SingleDefault(), Viewport{ 36, 8 }, borderless_, seed));
 		break;
 	default:
 		throw std::invalid_argument("Unknown game mode");

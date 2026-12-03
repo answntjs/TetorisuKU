@@ -30,37 +30,44 @@ void Renderer::renderStoryBriefing(Console& console, const GameManager& gm,
 		? std::string(handoff ? "다음 사건  |  " : "수사 브리핑  |  ") + stage->getConfig().name
 		: "2인 추격전  |  경찰과 도둑";
 	console.drawText(margin, 2, heading, Color::SkyBlue);
-	StoryPresentation::drawBriefingPortrait(console, speakerCenter, 6, line.speaker, onRight);
+	if (line.speaker != Speaker::Guide)
+	{
+		StoryPresentation::drawBriefingPortrait(console, speakerCenter, 3, line.speaker, onRight);
+	}
 
-	TextBox box(margin, 23, width - 2 * margin - 4, std::string(line.text), BorderStyle::Bold);
-	box.setTitle(std::string(StoryPresentation::speakerName(line.speaker)));
+	TextBox box(margin, 19, width - 2 * margin - 4, std::string(line.text), BorderStyle::Bold);
+	box.setTitle(std::string(line.heading.empty() ? StoryPresentation::speakerName(line.speaker) : line.heading));
 	box.setFixedHeight(4);
 	box.setColors(Color::White, accent, Color::Black, true);
 	box.draw(console);
 
 	if (solo)
 	{
-		console.drawText(margin, 30, "줄을 지우면 용의자와의 거리가 줄어든다.  체포 목표 "
+		console.drawText(margin, 26, "줄을 지우면 용의자와의 거리가 줄어든다.  체포 목표 "
 			+ std::to_string(target) + "점", Color::Gray);
 	}
 	else
 	{
-		console.drawText(margin, 30, "경찰은 " + std::to_string(target) + "점에 체포, 도둑은 0점에 도주.", Color::Gray);
-		console.drawText(margin, 31, "1P WASD / SPACE / LSHIFT    2P 방향키 / RSHIFT / ENTER", Color::Gray);
+		console.drawText(margin, 26, "경찰은 " + std::to_string(target) + "점에 체포, 도둑은 0점에 도주.", Color::Gray);
+		console.drawText(margin, 27, "1P WASD / SPACE / LSHIFT    2P 방향키 / RSHIFT / ENTER", Color::Gray);
 	}
 
 	const std::string prompt = lastLine ? "[ENTER / SPACE] 추격 시작" : "[ENTER / SPACE] 다음 대사";
-	console.drawText(width - margin - Console::getStringWidth(prompt), 33, prompt, accent);
+	console.drawText(width - margin - Console::getStringWidth(prompt), 28, prompt, accent);
 }
 
-void Renderer::renderStoryPromotion(Console& console, const std::string& result) const
+void Renderer::renderStoryPromotion(Console& console, const std::string& result,
+	const StoryPresentation::DialogueLine& line, bool lastLine) const
 {
 	drawStoryPortrait(console, 51, 3, 0);
 	StoryPresentation::drawIcon(console, 56, 12, StoryPresentation::Icon::Badge);
 
-	std::string body = result + "\n\n팀장  \"";
-	body += StoryPresentation::Promotion;
-	body += "\"\n\n[ENTER / SPACE] 타이틀    [R] 처음부터";
+	std::string body = result + "\n\n";
+	body += StoryPresentation::speakerName(line.speaker);
+	body += '\n';
+	body += line.text;
+	body += lastLine ? "\n\n[ENTER / SPACE] 타이틀    [R] 처음부터"
+		: "\n\n[ENTER / SPACE] 다음 대사";
 	TextBox box(31, 17, 56, body, BorderStyle::Bold);
 	box.setTitle("포상 진급식");
 	box.setColors(Color::White, Color::Yellow, Color::Black, true);
@@ -91,15 +98,15 @@ void Renderer::drawPursuit(Console& console, const PursuitStatus& pursuit, const
 	{
 		if (pursuit.attackTime[0] > 0.0f)
 		{
-			const int travel = static_cast<int>((0.8f - pursuit.attackTime[0]) * 26.0f);
-			console.drawText(policeX + travel, 6, (travel % 4 < 2) ? "*|==>" : "+|==>", Color::SkyBlue);
-			console.drawText(4, 6, "경찰 차단선", Color::SkyBlue);
+			const int travel = static_cast<int>((0.8f - pursuit.attackTime[0]) * 15.0f);
+			console.drawText(policeX + 2 + travel, 5, (travel % 4 < 2) ? "*|==>" : "+|==>", Color::SkyBlue);
+			console.drawText(4, 4, "경찰 차단선", Color::SkyBlue);
 		}
 		if (pursuit.attackTime[1] > 0.0f)
 		{
-			const int travel = static_cast<int>((0.8f - pursuit.attackTime[1]) * 26.0f);
-			console.drawText(farthestSuspectX - travel, 7, "<-[]", Color::Violet);
-			console.drawText(84, 7, "도둑의 투척", Color::Violet);
+			const int travel = static_cast<int>((0.8f - pursuit.attackTime[1]) * 15.0f);
+			console.drawText(farthestSuspectX - travel, 5, "<-[]", Color::Violet);
+			console.drawText(106, 5, "도둑 투척", Color::Violet);
 		}
 		return;
 	}
@@ -117,15 +124,19 @@ void Renderer::drawPursuit(Console& console, const PursuitStatus& pursuit, const
 	}
 	if (pursuit.hostageTime > 0.0f)
 	{
-		console.drawText(4, 5, "인질  " + std::to_string(static_cast<int>(std::ceil(pursuit.hostageTime)))
+		console.drawText(78, 24, "인질 " + std::to_string(static_cast<int>(std::ceil(pursuit.hostageTime)))
 			+ "초  |  H! 줄 삭제", Color::Yellow);
+	}
+	if (gm.getPlayer(0)->getFakeNextPreview())
+	{
+		console.drawText(78, 25, "다음 블록 표시 위조", Color::Yellow);
 	}
 	if (pursuit.notice.timeLeft > 0.0f)
 	{
 		const auto line = StoryPresentation::dialogue(pursuit.notice.cue, caseNumber);
 		if (pursuit.notice.cue == PursuitCue::HostageExpired)
 		{
-			console.drawText(4, 6, std::string(line), Color::Yellow);
+			console.drawText(78, 24, std::string(line), Color::Yellow);
 		}
 		else
 		{
@@ -134,11 +145,12 @@ void Renderer::drawPursuit(Console& console, const PursuitStatus& pursuit, const
 	}
 	if (pursuit.fear.timeLeft > 0.0f)
 	{
-		console.drawText(4, 7, "용의자  \"" + std::string(StoryPresentation::FearOpening) + "\"", Color::Violet);
+		console.drawText(80, 6, "용의자  \"" + std::string(StoryPresentation::FearOpening) + "\"", Color::Violet);
 		if (pursuit.fear.cue == PursuitCue::FearRise)
 		{
-			console.drawText(12, 8, std::string(StoryPresentation::dialogue(pursuit.fear.cue, caseNumber)),
+			console.drawText(80, 7, std::string(StoryPresentation::dialogue(pursuit.fear.cue, caseNumber)),
 				Color::Red);
+			console.drawText(78, 26, "공포 층 한 줄 상승 · 삭제 불가", Color::Red);
 		}
 	}
 }
@@ -173,7 +185,7 @@ void Renderer::renderGame(Console& console, const GameManager& gm) const
 		const Player* p = gm.getPlayer(i);
 		if (p)
 		{
-			renderPlayer(console, *p, stage, gm.getMode() == GameMode::StoryDuel && i == 1);
+			renderPlayer(console, *p, stage, gm.getMode(), i == 1);
 		}
 	}
 
@@ -193,8 +205,11 @@ void Renderer::renderGame(Console& console, const GameManager& gm) const
 	}
 }
 
-void Renderer::renderPlayer(Console& console, const Player& player, const Stage* stage, bool thief) const
+void Renderer::renderPlayer(Console& console, const Player& player, const Stage* stage, GameMode mode, bool secondPlayer) const
 {
+	const bool compactStory = mode == GameMode::StorySolo;
+	const bool storyDuel = mode == GameMode::StoryDuel;
+	const bool thief = storyDuel && secondPlayer;
 	const Board& board = player.getBoard();
 	const int ox = player.getViewport().originX;
 	const int oy = player.getViewport().originY;
@@ -205,7 +220,11 @@ void Renderer::renderPlayer(Console& console, const Player& player, const Stage*
 	const int stageNum = stage ? stage->getConfig().stageNumber : 1;
 	const Color wallColor = static_cast<Color>((stageNum % 6) + 1);
 
-	console.drawText(ox + 1, oy - 1, player.getName(), Color::White);
+	if (!compactStory)
+	{
+		const int nameX = thief ? ox + 4 + bw * 2 : ox + 1;
+		console.drawText(nameX, oy - 1, player.getName(), Color::White);
+	}
 
 	for (int r = 0; r < vh; ++r)
 	{
@@ -291,35 +310,57 @@ void Renderer::renderPlayer(Console& console, const Player& player, const Stage*
 	}
 
 	const int statY = oy + 15;
-	console.drawText(sideX, statY, "점수", Color::Gray);
-	console.drawText(sideX, statY + 1, std::to_string(player.getScore()), Color::White);
-
-	console.drawText(sideX, statY + 3, "줄", Color::Gray);
-	if (stage && stage->getConfig().clearLineGoal > 0)
+	if (compactStory)
 	{
-		const int remain = std::max(0, stage->getConfig().clearLineGoal - player.getStageClearedLines());
-		console.drawText(sideX, statY + 4, std::to_string(remain) + "줄 남음", Color::White);
+		console.drawText(78, 17, "점수 " + std::to_string(player.getScore()) + " · 줄 "
+			+ std::to_string(player.getTotalClearedLines()) + " · 콤보 " + std::to_string(player.getComboCount()),
+			Color::White);
+		console.drawText(78, 19, "현재 상태", Color::SkyBlue);
+	}
+	else if (storyDuel)
+	{
+		const int duelStatY = oy + 14;
+		console.drawText(sideX, duelStatY, "점수 " + std::to_string(player.getScore()), Color::White);
+		console.drawText(sideX, duelStatY + 1, "줄 " + std::to_string(player.getTotalClearedLines()), Color::White);
+		console.drawText(sideX, duelStatY + 2, "콤보 " + std::to_string(player.getComboCount()),
+			player.getComboCount() > 0 ? Color::Yellow : Color::DarkGray);
+		if (player.getLastClearedLines() > 0)
+		{
+			console.drawText(sideX, duelStatY + 3, "삭제 +" + std::to_string(player.getLastClearedLines()) + "줄",
+				Color::SkyBlue);
+		}
 	}
 	else
 	{
-		console.drawText(sideX, statY + 4, std::to_string(player.getTotalClearedLines()), Color::White);
+		console.drawText(sideX, statY, "점수", Color::Gray);
+		console.drawText(sideX, statY + 1, std::to_string(player.getScore()), Color::White);
+
+		console.drawText(sideX, statY + 3, "줄", Color::Gray);
+		if (stage && stage->getConfig().clearLineGoal > 0)
+		{
+			const int remain = std::max(0, stage->getConfig().clearLineGoal - player.getStageClearedLines());
+			console.drawText(sideX, statY + 4, std::to_string(remain) + "줄 남음", Color::White);
+		}
+		else
+		{
+			console.drawText(sideX, statY + 4, std::to_string(player.getTotalClearedLines()), Color::White);
+		}
+
+		console.drawText(sideX, statY + 6, "콤보", Color::Gray);
+		console.drawText(sideX, statY + 7, std::to_string(player.getComboCount()),
+			player.getComboCount() > 0 ? Color::Yellow : Color::DarkGray);
+		if (player.getLastClearedLines() > 0)
+		{
+			console.drawText(sideX, statY + 9, "삭제 +" + std::to_string(player.getLastClearedLines()) + "줄",
+				Color::SkyBlue);
+		}
 	}
 
-	console.drawText(sideX, statY + 6, "콤보", Color::Gray);
-	console.drawText(sideX, statY + 7,
-		std::to_string(player.getComboCount()),
-		player.getComboCount() > 0 ? Color::Yellow : Color::DarkGray);
-
-	if (player.getLastClearedLines() > 0)
-	{
-		console.drawText(sideX, statY + 9,
-			"삭제 +" + std::to_string(player.getLastClearedLines()) + "줄",
-			Color::SkyBlue);
-	}
-
+	const int statusX = compactStory ? 78 : ox + 1;
+	const int bannerY = compactStory ? 20 : oy + vh + 1;
 	if (player.getBannerTimer() > 0.0f && !player.getBannerText().empty())
 	{
-		console.drawText(ox + 1, oy + vh + 1, player.getBannerText(), Color::Yellow);
+		console.drawText(statusX, bannerY, player.getBannerText(), Color::Yellow);
 	}
 
 	const int rotationLocks = player.getRotationLockBlockCount();
@@ -339,7 +380,7 @@ void Renderer::renderPlayer(Console& console, const Player& player, const Stage*
 			}
 			status += "반복 " + std::to_string(repeats) + "개";
 		}
-		console.drawText(ox + 1, oy + vh + 2, status, Color::Red);
+		console.drawText(storyDuel ? sideX : statusX, storyDuel ? oy + vh - 2 : bannerY + 1, status, Color::Red);
 	}
 
 	const auto& items = player.getItems();
@@ -347,8 +388,8 @@ void Renderer::renderPlayer(Console& console, const Player& player, const Stage*
 	{
 		constexpr std::array labels{ "감속", "리롤", "한 줄" };
 		const auto& keys = player.getKeyBinding().useItems;
-		const int itemY = oy + vh + 3;
-		int itemX = ox + 1;
+		const int itemY = compactStory ? 18 : oy + vh + 3;
+		int itemX = statusX;
 		for (size_t slot = 0; slot < labels.size(); ++slot)
 		{
 			const int key = keys[slot];
@@ -365,11 +406,13 @@ void Renderer::renderPlayer(Console& console, const Player& player, const Stage*
 	if (const int blocks = player.getDropSpeedBlocks(); blocks != 0 && player.isAlive())
 	{
 		const bool accelerated = blocks > 0;
-		console.drawText(ox + 1, oy + vh + 4,
+		const int speedY = storyDuel ? oy + vh - 1 : (compactStory ? 22 : oy + vh + 4);
+		console.drawText(storyDuel ? sideX : statusX, speedY,
 			std::string(accelerated ? "가속 " : "감속 ") + std::to_string(std::abs(blocks)) + "개 남음",
 			accelerated ? Color::Red : Color::Yellow);
 	}
 
+	const int inBlockY = storyDuel ? bannerY + 1 : (compactStory ? 23 : oy + vh + 5);
 	if (const auto* item = player.getInBlockItem())
 	{
 		std::string status = item->getName();
@@ -386,13 +429,13 @@ void Renderer::renderPlayer(Console& console, const Player& player, const Stage*
 		{
 			status += " | 고정 대기";
 		}
-		console.drawText(ox + 1, oy + vh + 5, status, item->getTintColor());
+		console.drawText(statusX, inBlockY, status, item->getTintColor());
 	}
 	else if (const auto& notice = player.getStoryItemNotice(); notice.timeLeft > 0.0f)
 	{
 		const auto text = StoryPresentation::itemNotice(notice.effect, notice.kind, thief);
 		const auto color = notice.kind == InBlockKind::Buff ? Color::SkyBlue : Color::Red;
-		console.drawText(ox + 1, oy + vh + 5, text, color);
+		console.drawText(statusX, inBlockY, text, color);
 	}
 
 	if (!player.isAlive())

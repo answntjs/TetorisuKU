@@ -28,7 +28,7 @@ void PlayScene::beginBriefing(bool handoff)
 {
 	const int caseNumber = gameManager_.getStage()->getConfig().stageNumber;
 	briefing_ = mode_ == GameMode::StorySolo
-		? StoryPresentation::briefing(caseNumber, handoff)
+		? StoryPresentation::briefing(caseNumber, handoff, inBlockRule_)
 		: StoryPresentation::duelBriefing();
 	briefingLine_ = 0;
 	briefingHandoff_ = handoff;

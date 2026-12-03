@@ -3,6 +3,7 @@
 #include "_Scene.h"
 #include "../Core/_Types.h"
 #include <array>
+#include <cstddef>
 #include <string>
 
 class GameOverScene : public Scene
@@ -27,5 +28,6 @@ private:
 	InBlockClearRule inBlockRule_;
 	int storyCase_;
 	bool victory_;
+	std::size_t promotionLine_ = 0;
 	std::string pursuitSummary_;
 };

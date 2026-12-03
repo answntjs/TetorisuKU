@@ -14,30 +14,34 @@ Console::Console(std::ostream& out, int width, int height)
 	DWORD mode = 0;
 	if (GetConsoleMode(hOut_, &mode))
 	{
-		mode |= ENABLE_VIRTUAL_TERMINAL_PROCESSING;
-		SetConsoleMode(hOut_, mode);
+		mode |= ENABLE_PROCESSED_OUTPUT | ENABLE_VIRTUAL_TERMINAL_PROCESSING;
+		if (!SetConsoleMode(hOut_, mode | DISABLE_NEWLINE_AUTO_RETURN))
+		{
+			SetConsoleMode(hOut_, mode);
+		}
 	}
 
 	isWindowsTerminal_ = (GetEnvironmentVariableA("WT_SESSION", nullptr, 0) > 0);
 
 	if (!isWindowsTerminal_)
 	{
-		SMALL_RECT tinyRect{ 0, 0, 1, 1 };
-		SetConsoleWindowInfo(hOut_, TRUE, &tinyRect);
-
-		COORD bufferSize{ static_cast<SHORT>(width_), static_cast<SHORT>(height_) };
-		SetConsoleScreenBufferSize(hOut_, bufferSize);
-
-		SMALL_RECT windowRect{ 0, 0, static_cast<SHORT>(width_ - 1), static_cast<SHORT>(height_ - 1) };
-		SetConsoleWindowInfo(hOut_, TRUE, &windowRect);
-
-		if (HWND hwnd = GetConsoleWindow())
+		const COORD largest = GetLargestConsoleWindowSize(hOut_);
+		CONSOLE_SCREEN_BUFFER_INFO current{};
+		if (largest.X >= width_ && largest.Y >= height_
+			&& GetConsoleScreenBufferInfo(hOut_, &current))
 		{
-			LONG style = GetWindowLongW(hwnd, GWL_STYLE);
-			style &= ~(WS_SIZEBOX | WS_MAXIMIZEBOX);
-			SetWindowLongW(hwnd, GWL_STYLE, style);
-			SetWindowPos(hwnd, nullptr, 0, 0, 0, 0,
-				SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_FRAMECHANGED);
+			const auto windowWidth = static_cast<SHORT>(width_);
+			const auto windowHeight = static_cast<SHORT>(
+				std::min(std::max(height_, DefaultWindowHeight), static_cast<int>(largest.Y)));
+			SMALL_RECT windowRect{ 0, 0, static_cast<SHORT>(windowWidth - 1), static_cast<SHORT>(windowHeight - 1) };
+
+			// Keep enough buffer space for the user to enlarge the window later.
+			const COORD expandedBuffer{ std::max(current.dwSize.X, largest.X),
+				std::max(current.dwSize.Y, largest.Y) };
+			if (SetConsoleScreenBufferSize(hOut_, expandedBuffer))
+			{
+				SetConsoleWindowInfo(hOut_, TRUE, &windowRect);
+			}
 		}
 	}
 
@@ -109,38 +113,45 @@ void Console::clear(Color bg)
 	}
 }
 
-void Console::present()
+bool Console::checkViewport()
 {
-	if (isWindowsTerminal_)
+	CONSOLE_SCREEN_BUFFER_INFO info{};
+	if (!GetConsoleScreenBufferInfo(hOut_, &info))
 	{
-		CONSOLE_SCREEN_BUFFER_INFO csbi{};
-		if (GetConsoleScreenBufferInfo(hOut_, &csbi))
-		{
-			const int curW = csbi.srWindow.Right - csbi.srWindow.Left + 1;
-			const int curH = csbi.srWindow.Bottom - csbi.srWindow.Top + 1;
-			if (curW < width_ || curH < height_)
-			{
-				if (!showingSizeWarning_ || curW != lastWarnW_ || curH != lastWarnH_)
-				{
-					out_ << "\x1b[0m\x1b[2J\x1b[H"
-						<< "\x1b[93m[화면 크기 안내]\x1b[0m\n"
-						<< "창 크기를 " << width_ << " x " << height_ << " 이상으로 키워주세요.\n"
-						<< "현재 크기: " << curW << " x " << curH << "\n"
-						<< std::flush;
-					showingSizeWarning_ = true;
-					lastWarnW_ = curW;
-					lastWarnH_ = curH;
-				}
-				return;
-			}
-			else if (showingSizeWarning_)
-			{
-				showingSizeWarning_ = false;
-				out_ << "\x1b[0m\x1b[2J\x1b[H" << std::flush;
-			}
-		}
+		return true;
 	}
 
+	const int visibleWidth = info.srWindow.Right - info.srWindow.Left + 1;
+	const int visibleHeight = info.srWindow.Bottom - info.srWindow.Top + 1;
+	const bool viewportResized = visibleWidth != lastViewportWidth_ || visibleHeight != lastViewportHeight_;
+	lastViewportWidth_ = visibleWidth;
+	lastViewportHeight_ = visibleHeight;
+
+	if (visibleWidth < width_ || visibleHeight < height_)
+	{
+		if (!showingSizeWarning_ || viewportResized)
+		{
+			out_ << "\x1b[0m\x1b[2J\x1b[H"
+				<< "\x1b[93m[화면 크기 안내]\x1b[0m\n"
+				<< "현재 " << visibleWidth << " x " << visibleHeight
+				<< " / 필요 " << width_ << " x " << height_ << "\n"
+				<< "창을 키우거나 콘솔 글자 크기를 줄여주세요\n"
+				<< std::flush;
+			showingSizeWarning_ = true;
+		}
+		return false;
+	}
+
+	if (showingSizeWarning_ || viewportResized)
+	{
+		showingSizeWarning_ = false;
+		out_ << "\x1b[0m\x1b[37;40m\x1b[2J\x1b[H" << std::flush;
+	}
+	return true;
+}
+
+void Console::present()
+{
 	std::string frame;
 	frame.reserve(static_cast<size_t>(width_) * height_ * 4);
 
@@ -148,7 +159,8 @@ void Console::present()
 	Color lastBg = Color::Black;
 	frame += "\x1b[37;40m";
 
-	for (int y = 0; y < height_; ++y)
+	const int visibleRows = lastViewportHeight_ > 0 ? std::min(height_, lastViewportHeight_) : height_;
+	for (int y = 0; y < visibleRows; ++y)
 	{
 		frame += "\x1b[";
 		frame += std::to_string(y + 1);

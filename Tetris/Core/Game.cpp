@@ -24,6 +24,11 @@ void Game::run()
 		dt = std::min(dt, 0.05f);
 
 		input_.update();
+		if (!console_.checkViewport())
+		{
+			Sleep(10);
+			continue;
+		}
 
 		if (!sceneStack_.empty())
 		{
