@@ -211,12 +211,12 @@ void Player::lockCurrentBlock(LineClearResult &outResult, bool &outLocked) {
   const bool isTSpin = board_.checkTSpin(*currentBlock_);
   const bool lockedInBlockItem = inBlockItem_ && currentBlock_->getDestroyEffect() == inBlockItem_;
   board_.merge(*currentBlock_);
+  outResult = board_.clearFullLines(isTSpin);
 
   if (board_.isTopOut()) {
     alive_ = false;
   }
 
-  outResult = board_.clearFullLines(isTSpin);
   outResult.lockedInBlockItem = lockedInBlockItem;
 
   if (outResult.clearedLines > 0) {
